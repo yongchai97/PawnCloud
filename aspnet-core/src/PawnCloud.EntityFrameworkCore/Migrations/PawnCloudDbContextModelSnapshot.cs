@@ -3197,6 +3197,54 @@ namespace PawnCloud.Migrations
                     b.ToTable("PrivateBlackLists");
                 });
 
+            modelBuilder.Entity("PawnCloud.RedeemPayments.RedeemPayment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long?>("CreatorUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("DeleterUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("DeletionTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("LastModificationTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long?>("LastModifierUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int?>("PaymentMethod")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("RedeemRecord")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("amount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RedeemRecord");
+
+                    b.ToTable("RedeemPayments");
+                });
+
             modelBuilder.Entity("PawnCloud.RedeemRecordTickets.RedeemRecordTicket", b =>
                 {
                     b.Property<int>("Id")
@@ -3744,6 +3792,15 @@ namespace PawnCloud.Migrations
                         .HasForeignKey("PawnTicket");
 
                     b.Navigation("PawnTicketFk");
+                });
+
+            modelBuilder.Entity("PawnCloud.RedeemPayments.RedeemPayment", b =>
+                {
+                    b.HasOne("PawnCloud.RedeemRecords.RedeemRecord", "RedeemRecordFk")
+                        .WithMany()
+                        .HasForeignKey("RedeemRecord");
+
+                    b.Navigation("RedeemRecordFk");
                 });
 
             modelBuilder.Entity("PawnCloud.RedeemRecordTickets.RedeemRecordTicket", b =>

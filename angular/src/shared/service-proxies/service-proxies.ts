@@ -6334,6 +6334,403 @@ export class PrivateBlackListServiceProxy {
 }
 
 @Injectable()
+export class RedeemPaymentServiceProxy {
+    private http: HttpClient;
+    private baseUrl: string;
+    protected jsonParseReviver: ((key: string, value: any) => any) | undefined = undefined;
+
+    constructor(@Inject(HttpClient) http: HttpClient, @Optional() @Inject(API_BASE_URL) baseUrl?: string) {
+        this.http = http;
+        this.baseUrl = baseUrl ?? "";
+    }
+
+    /**
+     * @return OK
+     */
+    getAll(): Observable<RedeemPayment[]> {
+        let url_ = this.baseUrl + "/api/services/app/RedeemPayment/GetAll";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "text/plain"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetAll(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetAll(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<RedeemPayment[]>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<RedeemPayment[]>;
+        }));
+    }
+
+    protected processGetAll(response: HttpResponseBase): Observable<RedeemPayment[]> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            if (Array.isArray(resultData200)) {
+                result200 = [] as any;
+                for (let item of resultData200)
+                    result200.push(RedeemPayment.fromJS(item));
+            }
+            else {
+                result200 = <any>null;
+            }
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @param id (optional) 
+     * @return OK
+     */
+    getById(id: number | undefined): Observable<RedeemPayment> {
+        let url_ = this.baseUrl + "/api/services/app/RedeemPayment/GetById?";
+        if (id === null)
+            throw new Error("The parameter 'id' cannot be null.");
+        else if (id !== undefined)
+            url_ += "id=" + encodeURIComponent("" + id) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "text/plain"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetById(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetById(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<RedeemPayment>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<RedeemPayment>;
+        }));
+    }
+
+    protected processGetById(response: HttpResponseBase): Observable<RedeemPayment> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = RedeemPayment.fromJS(resultData200);
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @param redeemRecordId (optional) 
+     * @return OK
+     */
+    getByRedeemRecordId(redeemRecordId: number | undefined): Observable<RedeemPayment[]> {
+        let url_ = this.baseUrl + "/api/services/app/RedeemPayment/GetByRedeemRecordId?";
+        if (redeemRecordId === null)
+            throw new Error("The parameter 'redeemRecordId' cannot be null.");
+        else if (redeemRecordId !== undefined)
+            url_ += "redeemRecordId=" + encodeURIComponent("" + redeemRecordId) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "text/plain"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetByRedeemRecordId(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetByRedeemRecordId(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<RedeemPayment[]>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<RedeemPayment[]>;
+        }));
+    }
+
+    protected processGetByRedeemRecordId(response: HttpResponseBase): Observable<RedeemPayment[]> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            if (Array.isArray(resultData200)) {
+                result200 = [] as any;
+                for (let item of resultData200)
+                    result200.push(RedeemPayment.fromJS(item));
+            }
+            else {
+                result200 = <any>null;
+            }
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @param body (optional) 
+     * @return OK
+     */
+    createOrEdit(body: RedeemPaymentDto | undefined): Observable<void> {
+        let url_ = this.baseUrl + "/api/services/app/RedeemPayment/CreateOrEdit";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processCreateOrEdit(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processCreateOrEdit(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<void>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<void>;
+        }));
+    }
+
+    protected processCreateOrEdit(response: HttpResponseBase): Observable<void> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return _observableOf(null as any);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @param body (optional) 
+     * @return OK
+     */
+    update(body: RedeemPaymentDto | undefined): Observable<void> {
+        let url_ = this.baseUrl + "/api/services/app/RedeemPayment/Update";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+            })
+        };
+
+        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processUpdate(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processUpdate(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<void>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<void>;
+        }));
+    }
+
+    protected processUpdate(response: HttpResponseBase): Observable<void> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return _observableOf(null as any);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @param body (optional) 
+     * @return OK
+     */
+    create(body: RedeemPaymentDto | undefined): Observable<void> {
+        let url_ = this.baseUrl + "/api/services/app/RedeemPayment/Create";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processCreate(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processCreate(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<void>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<void>;
+        }));
+    }
+
+    protected processCreate(response: HttpResponseBase): Observable<void> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return _observableOf(null as any);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @param id (optional) 
+     * @return OK
+     */
+    delete(id: number | undefined): Observable<void> {
+        let url_ = this.baseUrl + "/api/services/app/RedeemPayment/Delete?";
+        if (id === null)
+            throw new Error("The parameter 'id' cannot be null.");
+        else if (id !== undefined)
+            url_ += "id=" + encodeURIComponent("" + id) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+            })
+        };
+
+        return this.http.request("delete", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processDelete(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processDelete(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<void>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<void>;
+        }));
+    }
+
+    protected processDelete(response: HttpResponseBase): Observable<void> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return _observableOf(null as any);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+}
+
+@Injectable()
 export class RedeemRecordServiceProxy {
     private http: HttpClient;
     private baseUrl: string;
@@ -12313,6 +12710,97 @@ export interface ICustomerOutletDto {
     generalSetup: number | undefined;
 }
 
+export class CustomerPawnItemDto implements ICustomerPawnItemDto {
+    id: number;
+    pawnItemNumber: string | undefined;
+    quantity: number;
+    itemListing: number | undefined;
+    itemListingDescription: string | undefined;
+    itemStatus: number | undefined;
+    itemStatusDescription: string | undefined;
+    description: string | undefined;
+    goldType: number | undefined;
+    goldTypePurity: string | undefined;
+    weight: number;
+    length: number;
+    brand: string | undefined;
+
+    constructor(data?: ICustomerPawnItemDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.pawnItemNumber = _data["pawnItemNumber"];
+            this.quantity = _data["quantity"];
+            this.itemListing = _data["itemListing"];
+            this.itemListingDescription = _data["itemListingDescription"];
+            this.itemStatus = _data["itemStatus"];
+            this.itemStatusDescription = _data["itemStatusDescription"];
+            this.description = _data["description"];
+            this.goldType = _data["goldType"];
+            this.goldTypePurity = _data["goldTypePurity"];
+            this.weight = _data["weight"];
+            this.length = _data["length"];
+            this.brand = _data["brand"];
+        }
+    }
+
+    static fromJS(data: any): CustomerPawnItemDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new CustomerPawnItemDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["pawnItemNumber"] = this.pawnItemNumber;
+        data["quantity"] = this.quantity;
+        data["itemListing"] = this.itemListing;
+        data["itemListingDescription"] = this.itemListingDescription;
+        data["itemStatus"] = this.itemStatus;
+        data["itemStatusDescription"] = this.itemStatusDescription;
+        data["description"] = this.description;
+        data["goldType"] = this.goldType;
+        data["goldTypePurity"] = this.goldTypePurity;
+        data["weight"] = this.weight;
+        data["length"] = this.length;
+        data["brand"] = this.brand;
+        return data;
+    }
+
+    clone(): CustomerPawnItemDto {
+        const json = this.toJSON();
+        let result = new CustomerPawnItemDto();
+        result.init(json);
+        return result;
+    }
+}
+
+export interface ICustomerPawnItemDto {
+    id: number;
+    pawnItemNumber: string | undefined;
+    quantity: number;
+    itemListing: number | undefined;
+    itemListingDescription: string | undefined;
+    itemStatus: number | undefined;
+    itemStatusDescription: string | undefined;
+    description: string | undefined;
+    goldType: number | undefined;
+    goldTypePurity: string | undefined;
+    weight: number;
+    length: number;
+    brand: string | undefined;
+}
+
 export class CustomerPicture implements ICustomerPicture {
     id: number;
     creationTime: moment.Moment;
@@ -14994,6 +15482,7 @@ export class PawnTicketWithRedeemStatusDto implements IPawnTicketWithRedeemStatu
     discount: number;
     createOrEditRedeemRecordDto: CreateOrEditRedeemRecordDto;
     redeemRecordTicketDto: RedeemRecordTicketDto;
+    pawnItems: CustomerPawnItemDto[] | undefined;
 
     constructor(data?: IPawnTicketWithRedeemStatusDto) {
         if (data) {
@@ -15022,6 +15511,11 @@ export class PawnTicketWithRedeemStatusDto implements IPawnTicketWithRedeemStatu
             this.discount = _data["discount"];
             this.createOrEditRedeemRecordDto = _data["createOrEditRedeemRecordDto"] ? CreateOrEditRedeemRecordDto.fromJS(_data["createOrEditRedeemRecordDto"]) : <any>undefined;
             this.redeemRecordTicketDto = _data["redeemRecordTicketDto"] ? RedeemRecordTicketDto.fromJS(_data["redeemRecordTicketDto"]) : <any>undefined;
+            if (Array.isArray(_data["pawnItems"])) {
+                this.pawnItems = [] as any;
+                for (let item of _data["pawnItems"])
+                    this.pawnItems.push(CustomerPawnItemDto.fromJS(item));
+            }
         }
     }
 
@@ -15050,6 +15544,11 @@ export class PawnTicketWithRedeemStatusDto implements IPawnTicketWithRedeemStatu
         data["discount"] = this.discount;
         data["createOrEditRedeemRecordDto"] = this.createOrEditRedeemRecordDto ? this.createOrEditRedeemRecordDto.toJSON() : <any>undefined;
         data["redeemRecordTicketDto"] = this.redeemRecordTicketDto ? this.redeemRecordTicketDto.toJSON() : <any>undefined;
+        if (Array.isArray(this.pawnItems)) {
+            data["pawnItems"] = [];
+            for (let item of this.pawnItems)
+                data["pawnItems"].push(item.toJSON());
+        }
         return data;
     }
 
@@ -15078,6 +15577,7 @@ export interface IPawnTicketWithRedeemStatusDto {
     discount: number;
     createOrEditRedeemRecordDto: CreateOrEditRedeemRecordDto;
     redeemRecordTicketDto: RedeemRecordTicketDto;
+    pawnItems: CustomerPawnItemDto[] | undefined;
 }
 
 export class PermissionDto implements IPermissionDto {
@@ -15267,6 +15767,152 @@ export interface IPrivateBlackList {
     tenantId: number | undefined;
     fullName: string | undefined;
     banReason: string | undefined;
+}
+
+export class RedeemPayment implements IRedeemPayment {
+    id: number;
+    creationTime: moment.Moment;
+    creatorUserId: number | undefined;
+    lastModificationTime: moment.Moment | undefined;
+    lastModifierUserId: number | undefined;
+    isDeleted: boolean;
+    deleterUserId: number | undefined;
+    deletionTime: moment.Moment | undefined;
+    tenantId: number | undefined;
+    redeemRecord: number | undefined;
+    redeemRecordFk: RedeemRecord;
+    amount: number;
+    paymentMethod: number | undefined;
+
+    constructor(data?: IRedeemPayment) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.creationTime = _data["creationTime"] ? moment(_data["creationTime"].toString()) : <any>undefined;
+            this.creatorUserId = _data["creatorUserId"];
+            this.lastModificationTime = _data["lastModificationTime"] ? moment(_data["lastModificationTime"].toString()) : <any>undefined;
+            this.lastModifierUserId = _data["lastModifierUserId"];
+            this.isDeleted = _data["isDeleted"];
+            this.deleterUserId = _data["deleterUserId"];
+            this.deletionTime = _data["deletionTime"] ? moment(_data["deletionTime"].toString()) : <any>undefined;
+            this.tenantId = _data["tenantId"];
+            this.redeemRecord = _data["redeemRecord"];
+            this.redeemRecordFk = _data["redeemRecordFk"] ? RedeemRecord.fromJS(_data["redeemRecordFk"]) : <any>undefined;
+            this.amount = _data["amount"];
+            this.paymentMethod = _data["paymentMethod"];
+        }
+    }
+
+    static fromJS(data: any): RedeemPayment {
+        data = typeof data === 'object' ? data : {};
+        let result = new RedeemPayment();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["creationTime"] = this.creationTime ? this.creationTime.toISOString() : <any>undefined;
+        data["creatorUserId"] = this.creatorUserId;
+        data["lastModificationTime"] = this.lastModificationTime ? this.lastModificationTime.toISOString() : <any>undefined;
+        data["lastModifierUserId"] = this.lastModifierUserId;
+        data["isDeleted"] = this.isDeleted;
+        data["deleterUserId"] = this.deleterUserId;
+        data["deletionTime"] = this.deletionTime ? this.deletionTime.toISOString() : <any>undefined;
+        data["tenantId"] = this.tenantId;
+        data["redeemRecord"] = this.redeemRecord;
+        data["redeemRecordFk"] = this.redeemRecordFk ? this.redeemRecordFk.toJSON() : <any>undefined;
+        data["amount"] = this.amount;
+        data["paymentMethod"] = this.paymentMethod;
+        return data;
+    }
+
+    clone(): RedeemPayment {
+        const json = this.toJSON();
+        let result = new RedeemPayment();
+        result.init(json);
+        return result;
+    }
+}
+
+export interface IRedeemPayment {
+    id: number;
+    creationTime: moment.Moment;
+    creatorUserId: number | undefined;
+    lastModificationTime: moment.Moment | undefined;
+    lastModifierUserId: number | undefined;
+    isDeleted: boolean;
+    deleterUserId: number | undefined;
+    deletionTime: moment.Moment | undefined;
+    tenantId: number | undefined;
+    redeemRecord: number | undefined;
+    redeemRecordFk: RedeemRecord;
+    amount: number;
+    paymentMethod: number | undefined;
+}
+
+export class RedeemPaymentDto implements IRedeemPaymentDto {
+    id: number | undefined;
+    redeemRecord: number | undefined;
+    amount: number;
+    paymentMethod: number | undefined;
+
+    constructor(data?: IRedeemPaymentDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.redeemRecord = _data["redeemRecord"];
+            this.amount = _data["amount"];
+            this.paymentMethod = _data["paymentMethod"];
+        }
+    }
+
+    static fromJS(data: any): RedeemPaymentDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new RedeemPaymentDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["redeemRecord"] = this.redeemRecord;
+        data["amount"] = this.amount;
+        data["paymentMethod"] = this.paymentMethod;
+        return data;
+    }
+
+    clone(): RedeemPaymentDto {
+        const json = this.toJSON();
+        let result = new RedeemPaymentDto();
+        result.init(json);
+        return result;
+    }
+}
+
+export interface IRedeemPaymentDto {
+    id: number | undefined;
+    redeemRecord: number | undefined;
+    amount: number;
+    paymentMethod: number | undefined;
 }
 
 export class RedeemRecord implements IRedeemRecord {

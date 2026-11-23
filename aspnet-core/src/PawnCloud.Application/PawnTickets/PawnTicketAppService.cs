@@ -11,6 +11,8 @@ using PawnCloud.Customers;
 using PawnCloud.DailyGoldPrices;
 using PawnCloud.GeneralSetups;
 using PawnCloud.GoldTypes;
+using PawnCloud.ItemListings;
+using PawnCloud.ItemStatuses;
 using PawnCloud.PawnItems;
 using PawnCloud.PawnRequestPermissions;
 using PawnCloud.PawnRequestPermissions.Dto;
@@ -32,6 +34,8 @@ public class PawnTicketAppService : ApplicationService, IPawnTicketAppService
 {
     private readonly IRepository<PawnTicket, int> _repository;
     private readonly IRepository<PawnItem> _PawnItem;
+    private readonly IRepository<ItemListing> _ItemListing;
+    private readonly IRepository<ItemStatus> _ItemStatus;
     private readonly IRepository<GeneralSetup> _GeneralSetup;
     private readonly IRepository<GoldType> _GoldType;
     private readonly IRepository<DailyGoldPrice> _DailyGoldPrice;
@@ -48,6 +52,8 @@ public class PawnTicketAppService : ApplicationService, IPawnTicketAppService
     public PawnTicketAppService(
         IRepository<PawnTicket, int> repository,
         IRepository<PawnItem> pawnItemRepository,
+        IRepository<ItemListing> itemListingRepository,
+        IRepository<ItemStatus> itemStatusRepository,
         IRepository<GeneralSetup> generalSetupRepository,
         IRepository<GoldType> goldTypeRepository,
         IRepository<DailyGoldPrice> dailyGoldPriceRepository,
@@ -63,6 +69,8 @@ public class PawnTicketAppService : ApplicationService, IPawnTicketAppService
     {
         _repository = repository;
         _PawnItem = pawnItemRepository;
+        _ItemListing = itemListingRepository;
+        _ItemStatus = itemStatusRepository;
         _GeneralSetup = generalSetupRepository;
         _GoldType = goldTypeRepository;
         this.sharedFunction = sharedFunction;
@@ -441,6 +449,15 @@ public class PawnTicketAppService : ApplicationService, IPawnTicketAppService
     {
         List<PawnTicketWithRedeemStatusDto> result = new List<PawnTicketWithRedeemStatusDto>(); 
         var tickets = await _repository.GetAll().Where(x => x.Customer == customerId).ToListAsync();
+        var ticketIds = tickets.Select(x => x.Id).ToList();
+        var pawnItems = await _PawnItem.GetAll().Where(x => x.PawnTicket.HasValue && ticketIds.Contains(x.PawnTicket.Value)).ToListAsync();
+        var itemListingIds = pawnItems.Where(x => x.ItemListing.HasValue).Select(x => x.ItemListing.Value).Distinct().ToList();
+        var itemStatusIds = pawnItems.Where(x => x.ItemStatus.HasValue).Select(x => x.ItemStatus.Value).Distinct().ToList();
+        var goldTypeIds = pawnItems.Where(x => x.GoldType.HasValue).Select(x => x.GoldType.Value).Distinct().ToList();
+        var itemListings = await _ItemListing.GetAll().Where(x => itemListingIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id);
+        var itemStatuses = await _ItemStatus.GetAll().Where(x => itemStatusIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id);
+        var goldTypes = await _GoldType.GetAll().Where(x => goldTypeIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id);
+        var pawnItemsByTicket = pawnItems.GroupBy(x => x.PawnTicket.Value).ToDictionary(x => x.Key, x => x.ToList());
         var allRedeemRecords = await _RedeemRecord.GetAll().ToListAsync();
         var allRedeemRecordTickets = await _RedeemRecordTicket.GetAll().ToListAsync();
         foreach (var ticket in tickets)
@@ -466,6 +483,25 @@ public class PawnTicketAppService : ApplicationService, IPawnTicketAppService
                 };
                 ticketDto.CreateOrEditRedeemRecordDto = redeemRecordDto;
                 ticketDto.RedeemRecordTicketDto = redeemRecordTicketDto;
+            }
+            if (pawnItemsByTicket.TryGetValue(ticket.Id, out var ticketItems))
+            {
+                ticketDto.PawnItems = ticketItems.Select(item => new CustomerPawnItemDto
+                {
+                    Id = item.Id,
+                    PawnItemNumber = item.pawnItemNumber,
+                    Quantity = item.quantity,
+                    ItemListing = item.ItemListing,
+                    ItemListingDescription = item.ItemListing.HasValue && itemListings.TryGetValue(item.ItemListing.Value, out var listing) ? listing.description : null,
+                    ItemStatus = item.ItemStatus,
+                    ItemStatusDescription = item.ItemStatus.HasValue && itemStatuses.TryGetValue(item.ItemStatus.Value, out var status) ? status.description : null,
+                    Description = item.description,
+                    GoldType = item.GoldType,
+                    GoldTypePurity = item.GoldType.HasValue && goldTypes.TryGetValue(item.GoldType.Value, out var goldType) ? goldType.purity : null,
+                    Weight = item.weight,
+                    Length = item.length,
+                    Brand = item.brand
+                }).ToList();
             }
             result.Add(ticketDto);
         }

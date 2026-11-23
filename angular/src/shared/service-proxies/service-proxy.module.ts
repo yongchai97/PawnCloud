@@ -45,6 +45,7 @@ import { AuditLogServiceProxy } from './audit-log-service-proxy';
         CustomerPictureServiceProxy,
         ApiServiceProxies.PawnTicketDocumentServiceProxy,
         ApiServiceProxies.PawnTicketPaymentServiceProxy,
+        ApiServiceProxies.RedeemPaymentServiceProxy,
         { provide: HTTP_INTERCEPTORS, useClass: AbpHttpInterceptor, multi: true },
     ],
 })

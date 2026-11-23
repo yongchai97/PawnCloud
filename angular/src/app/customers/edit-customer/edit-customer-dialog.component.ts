@@ -16,7 +16,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { ButtonModule } from 'primeng/button';
 import { TableModule } from 'primeng/table';
-import { NgIf, NgFor } from '@angular/common';
+import { DecimalPipe, NgIf, NgFor } from '@angular/common';
 import { DropdownModule } from 'primeng/dropdown';
 import moment from 'moment';
 import { HighRiskCustomerWarningDialogComponent } from '../high-risk-customer-warning-dialog.component';
@@ -44,8 +44,29 @@ import { AuthorizedPersonDialogComponent } from '../authorized-person/authorized
             cursor: not-allowed;
             opacity: 0.65;
         }
+
+        .pawn-column-chooser {
+            position: relative;
+        }
+
+        .pawn-column-chooser-menu {
+            position: absolute;
+            right: 0;
+            z-index: 20;
+            min-width: 190px;
+            padding: 0.75rem;
+            background: #fff;
+            border: 1px solid #dee2e6;
+            border-radius: 0.25rem;
+            box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.15);
+        }
+
+        .pawn-column-chooser-menu .form-check {
+            min-height: 1.5rem;
+            gap: 0.4rem;
+        }
     `],
-    imports: [FormsModule, AbpModalHeaderComponent, AbpValidationSummaryComponent, AbpModalFooterComponent, LocalizePipe, InputTextModule, InputNumberModule, ButtonModule, TableModule, NgIf, NgFor, DropdownModule, TabsModule],
+    imports: [FormsModule, AbpModalHeaderComponent, AbpValidationSummaryComponent, AbpModalFooterComponent, LocalizePipe, InputTextModule, InputNumberModule, ButtonModule, TableModule, DecimalPipe, NgIf, NgFor, DropdownModule, TabsModule],
 })
 export class EditCustomerDialogComponent extends AppComponentBase implements OnInit {
     saving = false;
@@ -72,7 +93,20 @@ export class EditCustomerDialogComponent extends AppComponentBase implements OnI
     selectedOutlet?: number;
     authorizedPeople: AuthorizedPeople[] = [];
     pawnTickets: PawnTicketWithRedeemStatusDto[] = [];
+    selectedPawnTicket?: PawnTicketWithRedeemStatusDto;
     loadingPawnTickets = false;
+    pawnColumnChooserOpen = false;
+    pawnTicketColumns = [
+        { key: 'ticketNo', label: 'Ticket No', visible: true },
+        { key: 'pledgedDate', label: 'Pledged', visible: true },
+        { key: 'expiryDate', label: 'Expiry', visible: true },
+        { key: 'slotNumber', label: 'Doc / Slot', visible: true },
+        { key: 'weight', label: 'Weight', visible: true },
+        { key: 'value', label: 'Value', visible: true },
+        { key: 'amount', label: 'Loan', visible: true },
+        { key: 'itemCount', label: 'Items', visible: true },
+        { key: 'status', label: 'Status', visible: true },
+    ];
 
     onSave = output<EventEmitter<any>>();
 
@@ -163,6 +197,7 @@ export class EditCustomerDialogComponent extends AppComponentBase implements OnI
         this._pawnTicketService.getAllTicketsForCustomer(this.id).subscribe(
             (result) => {
                 this.pawnTickets = result || [];
+                this.selectedPawnTicket = this.pawnTickets[0];
                 this.loadingPawnTickets = false;
                 this.cd.detectChanges();
             },
@@ -176,6 +211,66 @@ export class EditCustomerDialogComponent extends AppComponentBase implements OnI
 
     isTicketRedeemed(ticket: PawnTicketWithRedeemStatusDto): boolean {
         return !!ticket.createOrEditRedeemRecordDto?.redeemedDate;
+    }
+
+    selectPawnTicket(ticket: PawnTicketWithRedeemStatusDto): void {
+        this.selectedPawnTicket = ticket;
+    }
+
+    togglePawnColumnChooser(): void {
+        this.pawnColumnChooserOpen = !this.pawnColumnChooserOpen;
+    }
+
+    pawnTicketCell(ticket: PawnTicketWithRedeemStatusDto, key: string): string {
+        switch (key) {
+            case 'pledgedDate':
+                return this.formatTicketDate(ticket.pledgedDate);
+            case 'expiryDate':
+                return this.formatTicketDate(ticket.expiryDate);
+            case 'slotNumber':
+                return ticket.slotNumber || '-';
+            case 'weight':
+                return this.formatPawnNumber(ticket.weight);
+            case 'value':
+                return this.formatPawnNumber(ticket.value);
+            case 'amount':
+                return this.formatPawnNumber(ticket.amount);
+            case 'itemCount':
+                return `${ticket.pawnItems?.length || 0}`;
+            case 'status':
+                return this.isTicketRedeemed(ticket) ? 'REDEEMED' : 'NORMAL';
+            default:
+                return ticket.ticketNo || '-';
+        }
+    }
+
+    pawnTicketTotal(key: string): string {
+        switch (key) {
+            case 'weight':
+                return this.formatPawnNumber(this.pawnTickets.reduce((total, ticket) => total + (ticket.weight || 0), 0));
+            case 'value':
+                return this.formatPawnNumber(this.pawnTickets.reduce((total, ticket) => total + (ticket.value || 0), 0));
+            case 'amount':
+                return this.formatPawnNumber(this.pawnTickets.reduce((total, ticket) => total + (ticket.amount || 0), 0));
+            case 'itemCount':
+                return `${this.pawnTickets.reduce((total, ticket) => total + (ticket.pawnItems?.length || 0), 0)}`;
+            case 'ticketNo':
+                return 'Total';
+            default:
+                return '';
+        }
+    }
+
+    totalSelectedPawnItemQuantity(): number {
+        return (this.selectedPawnTicket?.pawnItems || []).reduce((total, item) => total + (item.quantity || 0), 0);
+    }
+
+    totalSelectedPawnItemWeight(): number {
+        return (this.selectedPawnTicket?.pawnItems || []).reduce((total, item) => total + (item.weight || 0), 0);
+    }
+
+    formatPawnNumber(value: number | undefined): string {
+        return (value || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
     formatTicketDate(value: moment.Moment | undefined): string {

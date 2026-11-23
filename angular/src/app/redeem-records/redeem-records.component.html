@@ -254,6 +254,46 @@
                 </tbody>
             </table>
         </div>
+
+        <div class="mt-4" *ngIf="viewRecord.id">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h5 class="mb-0">Redeem payments</h5>
+                <span class="small text-muted">Paid: {{ redeemPaymentTotal() | number:'1.2-2' }} / {{ viewRecord.grandTotal | number:'1.2-2' }} &nbsp; Remaining: {{ redeemPaymentRemaining() | number:'1.2-2' }}</span>
+            </div>
+            <div class="row g-2 align-items-end mb-3">
+                <div class="col-md-4">
+                    <label>Payment method</label>
+                    <select class="form-control" name="redeemPaymentMethod" [(ngModel)]="newPaymentMethod">
+                        <option [ngValue]="undefined">Select</option>
+                        <option *ngFor="let method of paymentMethods" [ngValue]="method.id">{{ method.label }}</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label>Amount</label>
+                    <input class="form-control" type="number" name="redeemPaymentAmount" [(ngModel)]="newPaymentAmount" min="0.01" [max]="redeemPaymentRemaining()" step="0.01" />
+                </div>
+                <div class="col-md-2">
+                    <button type="button" class="btn btn-primary" (click)="addRedeemPayment()" [disabled]="paymentSaving || paymentsLoading || redeemPaymentRemaining() <= 0">
+                        <i class="fas fa-plus me-1"></i>Add
+                    </button>
+                </div>
+            </div>
+            <div *ngIf="paymentsLoading" class="small text-muted"><i class="fas fa-spinner fa-spin me-1"></i>Loading redeem payments...</div>
+            <div *ngIf="!paymentsLoading && redeemPayments.length; else noRedeemPayments" class="table-responsive">
+                <table class="table table-sm">
+                    <thead><tr><th>Payment method</th><th>Amount</th><th></th></tr></thead>
+                    <tbody>
+                        <tr *ngFor="let payment of redeemPayments">
+                            <td>{{ redeemPaymentMethodName(payment.paymentMethod) || '-' }}</td>
+                            <td>{{ payment.amount | number:'1.2-2' }}</td>
+                            <td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger" (click)="deleteRedeemPayment(payment)" aria-label="Delete redeem payment"><i class="fas fa-trash"></i></button></td>
+                        </tr>
+                    </tbody>
+                    <tfoot><tr class="fw-semibold"><td>Total</td><td>{{ redeemPaymentTotal() | number:'1.2-2' }}</td><td></td></tr></tfoot>
+                </table>
+            </div>
+            <ng-template #noRedeemPayments><p *ngIf="!paymentsLoading" class="text-muted small">No redeem payments recorded.</p></ng-template>
+        </div>
     </div>
     <div class="modal-body text-center text-muted" *ngIf="!viewRecord">
         <i class="fas fa-spinner fa-spin me-2"></i>Loading redeem record...

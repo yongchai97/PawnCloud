@@ -26,6 +26,7 @@ namespace PawnCloud.PawnTickets.Dto
         public decimal discount { get; set; }
         public CreateOrEditRedeemRecordDto CreateOrEditRedeemRecordDto { get; set; }
         public RedeemRecordTicketDto RedeemRecordTicketDto { get; set; }
+        public List<CustomerPawnItemDto> PawnItems { get; set; } = new List<CustomerPawnItemDto>();
 
         public PawnTicketWithRedeemStatusDto() { }
         public PawnTicketWithRedeemStatusDto(int? id, string ticketNo, int? customer, decimal weight, decimal value,

@@ -543,28 +543,87 @@
                             <div>Loading pawn tickets...</div>
                         </div>
 
-                        <div *ngIf="!loadingPawnTickets && pawnTickets.length" class="table-responsive mt-3">
-                            <table class="table table-sm table-striped align-middle">
+                        <div *ngIf="!loadingPawnTickets && pawnTickets.length" class="mt-3">
+                            <div class="d-flex justify-content-end mb-2">
+                                <div class="pawn-column-chooser">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" title="Choose columns" (click)="togglePawnColumnChooser()">
+                                        <i class="fas fa-columns mr-1"></i> Columns
+                                    </button>
+                                    <div *ngIf="pawnColumnChooserOpen" class="pawn-column-chooser-menu">
+                                        <div *ngFor="let column of pawnTicketColumns" class="form-check">
+                                            <input class="form-check-input" type="checkbox" [id]="'pawn-column-' + column.key" [name]="'pawnColumn' + column.key" [(ngModel)]="column.visible">
+                                            <label class="form-check-label" [for]="'pawn-column-' + column.key">{{ column.label }}</label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="table-responsive">
+                            <table class="table table-sm table-striped table-hover align-middle">
                                 <thead>
                                     <tr>
-                                        <th>Ticket No</th>
-                                        <th>Pledged date</th>
-                                        <th>Redeemed date</th>
-                                        <th>Status</th>
+                                        <ng-container *ngFor="let column of pawnTicketColumns">
+                                            <th *ngIf="column.visible" [class.text-right]="column.key === 'weight' || column.key === 'value' || column.key === 'amount'">{{ column.label }}</th>
+                                        </ng-container>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <tr *ngFor="let ticket of pawnTickets">
-                                        <td>{{ ticket.ticketNo || '-' }}</td>
-                                        <td>{{ formatTicketDate(ticket.pledgedDate) }}</td>
-                                        <td>{{ isTicketRedeemed(ticket) ? formatTicketDate(ticket.createOrEditRedeemRecordDto.redeemedDate) : '-' }}</td>
-                                        <td>
-                                            <span *ngIf="isTicketRedeemed(ticket); else normalTicketStatus" class="text-success font-weight-bold">REDEEMED</span>
-                                            <ng-template #normalTicketStatus><span>NORMAL</span></ng-template>
-                                        </td>
+                                    <tr *ngFor="let ticket of pawnTickets" (click)="selectPawnTicket(ticket)" [class.table-primary]="ticket === selectedPawnTicket" style="cursor: pointer;">
+                                        <ng-container *ngFor="let column of pawnTicketColumns">
+                                            <td *ngIf="column.visible" [class.text-right]="column.key === 'weight' || column.key === 'value' || column.key === 'amount'" [class.text-success]="column.key === 'status' && isTicketRedeemed(ticket)">{{ pawnTicketCell(ticket, column.key) }}</td>
+                                        </ng-container>
                                     </tr>
                                 </tbody>
+                                <tfoot>
+                                    <tr class="font-weight-bold">
+                                        <ng-container *ngFor="let column of pawnTicketColumns">
+                                            <td *ngIf="column.visible" [class.text-right]="column.key === 'weight' || column.key === 'value' || column.key === 'amount'">{{ pawnTicketTotal(column.key) }}</td>
+                                        </ng-container>
+                                    </tr>
+                                </tfoot>
                             </table>
+                            </div>
+                        </div>
+
+                        <div *ngIf="!loadingPawnTickets && selectedPawnTicket" class="mt-4">
+                            <div class="font-weight-bold mb-2">Items for {{ selectedPawnTicket.ticketNo || 'selected ticket' }}</div>
+                            <div *ngIf="selectedPawnTicket.pawnItems?.length" class="table-responsive">
+                                <table class="table table-sm table-bordered align-middle">
+                                    <thead>
+                                        <tr>
+                                            <th>No</th>
+                                            <th class="text-right">Qty</th>
+                                            <th>Item</th>
+                                            <th>Status</th>
+                                            <th>Description</th>
+                                            <th>Purity</th>
+                                            <th class="text-right">Weight</th>
+                                            <th>Brand</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr *ngFor="let item of selectedPawnTicket.pawnItems">
+                                            <td>{{ item.pawnItemNumber || '-' }}</td>
+                                            <td class="text-right">{{ item.quantity }}</td>
+                                            <td>{{ item.itemListingDescription || '-' }}</td>
+                                            <td>{{ item.itemStatusDescription || '-' }}</td>
+                                            <td>{{ item.description || '-' }}</td>
+                                            <td>{{ item.goldTypePurity || '-' }}</td>
+                                            <td class="text-right">{{ item.weight | number:'1.2-2' }}</td>
+                                            <td>{{ item.brand || '-' }}</td>
+                                        </tr>
+                                    </tbody>
+                                    <tfoot>
+                                        <tr class="font-weight-bold">
+                                            <td>Total</td>
+                                            <td class="text-right">{{ totalSelectedPawnItemQuantity() }}</td>
+                                            <td colspan="4"></td>
+                                            <td class="text-right">{{ totalSelectedPawnItemWeight() | number:'1.2-2' }}</td>
+                                            <td></td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                            <div *ngIf="!selectedPawnTicket.pawnItems?.length" class="text-muted small">No pawn items recorded for this ticket.</div>
                         </div>
 
                         <div *ngIf="!loadingPawnTickets && !pawnTickets.length" class="border rounded text-center text-muted py-5">

@@ -13,6 +13,7 @@ import {
     CreateOrEditPawnTicketDto,
     CreateOrEditRedeemRecordDto,
     CreateOrEditRedeemRecordTicketDto,
+    BasicCodeLookupDto,
     CustomerServiceProxy,
     PawnItem,
     PawnItemServiceProxy,
@@ -21,6 +22,9 @@ import {
     RedeemRecordConsolidated,
     RedeemRecordTicket,
     RedeemRecordServiceProxy,
+    RedeemPayment,
+    RedeemPaymentDto,
+    RedeemPaymentServiceProxy,
 } from '@shared/service-proxies/service-proxies';
 import { AbpModalFooterComponent } from '@shared/components/modal/abp-modal-footer.component';
 import { AbpModalHeaderComponent } from '@shared/components/modal/abp-modal-header.component';
@@ -66,6 +70,12 @@ export class RedeemRecordsComponent extends AppComponentBase {
     viewRecord?: RedeemRecord;
     viewRows: RedeemTicketRow[] = [];
     viewLoading = false;
+    redeemPayments: RedeemPayment[] = [];
+    paymentMethods: { id: number; label: string }[] = [];
+    newPaymentAmount = 0;
+    newPaymentMethod?: number;
+    paymentsLoading = false;
+    paymentSaving = false;
     private nameRequestId = 0;
     private calculationRequestId = 0;
     @ViewChild('editor') editor!: TemplateRef<any>;
@@ -79,6 +89,7 @@ export class RedeemRecordsComponent extends AppComponentBase {
         private authorizedPeopleService: AuthorizedPeopleServiceProxy,
         private pawnItemService: PawnItemServiceProxy,
         private pawnTicketService: PawnTicketServiceProxy,
+        private redeemPaymentService: RedeemPaymentServiceProxy,
         private modal: BsModalService,
         private cd: ChangeDetectorRef
     ) {
@@ -87,7 +98,20 @@ export class RedeemRecordsComponent extends AppComponentBase {
     }
 
     ngOnInit(): void {
+        this.loadPaymentMethods();
         this.loadRedeemRecords();
+    }
+
+    private loadPaymentMethods(): void {
+        this.lookupService.getMiscMasterConfigs().subscribe((result) => {
+            const paymentCategory = (result.items || []).find((category) => category.displayName?.toUpperCase().includes('PAYMENT METHOD'));
+            if (!paymentCategory) return;
+            this.lookupService.getBasicCodesByCategory(paymentCategory.id).subscribe((codes) => {
+                const paymentModeOptions: BasicCodeLookupDto[] = codes.items || [];
+                this.paymentMethods = paymentModeOptions.map((code) => ({ id: code.id, label: code.displayName || '' }));
+                this.cd.detectChanges();
+            });
+        });
     }
 
     loadRedeemRecords(): void {
@@ -120,11 +144,15 @@ export class RedeemRecordsComponent extends AppComponentBase {
         if (!record.id) return;
         this.viewRecord = record;
         this.viewRows = [];
+        this.redeemPayments = [];
+        this.newPaymentAmount = 0;
+        this.newPaymentMethod = undefined;
         this.viewLoading = true;
         this.modal.show(this.details, { class: 'modal-xl redeem-record-modal' });
         this.redeemRecordService.getById(record.id).subscribe(
             (storedRecord) => {
                 this.viewRecord = storedRecord || record;
+                this.loadRedeemPayments(this.viewRecord.id);
                 this.redeemRecordService.getAllRedeemRecordTicketWithId(record.id).subscribe(
                     (links) => this.loadViewTickets(links || [], 0),
                     (error) => {
@@ -140,6 +168,77 @@ export class RedeemRecordsComponent extends AppComponentBase {
                 this.cd.detectChanges();
             }
         );
+    }
+
+    private loadRedeemPayments(redeemRecordId?: number): void {
+        if (!redeemRecordId) {
+            this.redeemPayments = [];
+            return;
+        }
+        this.paymentsLoading = true;
+        this.redeemPaymentService.getByRedeemRecordId(redeemRecordId).subscribe(
+            (payments) => {
+                this.redeemPayments = payments || [];
+                this.paymentsLoading = false;
+                this.cd.detectChanges();
+            },
+            (error) => {
+                this.paymentsLoading = false;
+                this.notify.error(this.errorMessage(error, 'Unable to load redeem payments.'));
+                this.cd.detectChanges();
+            }
+        );
+    }
+
+    redeemPaymentTotal(): number {
+        return this.redeemPayments.reduce((total, payment) => total + (Number(payment.amount) || 0), 0);
+    }
+
+    redeemPaymentRemaining(): number {
+        return Math.max(0, (Number(this.viewRecord?.grandTotal) || 0) - this.redeemPaymentTotal());
+    }
+
+    addRedeemPayment(): void {
+        const amount = Number(this.newPaymentAmount) || 0;
+        if (!this.viewRecord?.id || amount <= 0) {
+            this.notify.warn('Enter a payment amount greater than zero.');
+            return;
+        }
+        if (amount > this.redeemPaymentRemaining()) {
+            this.notify.error('Payment total cannot exceed the redeem record grand total.');
+            return;
+        }
+        this.paymentSaving = true;
+        const payment = new RedeemPaymentDto({ id: undefined, redeemRecord: this.viewRecord.id, amount, paymentMethod: this.newPaymentMethod });
+        this.redeemPaymentService.createOrEdit(payment).subscribe(
+            () => {
+                this.newPaymentAmount = 0;
+                this.newPaymentMethod = undefined;
+                this.paymentSaving = false;
+                this.notify.info('Redeem payment added.');
+                this.loadRedeemPayments(this.viewRecord?.id);
+            },
+            (error) => {
+                this.paymentSaving = false;
+                this.notify.error(this.errorMessage(error, 'Unable to add redeem payment.'));
+                this.cd.detectChanges();
+            }
+        );
+    }
+
+    deleteRedeemPayment(payment: RedeemPayment): void {
+        if (!payment.id || !confirm('Delete this redeem payment?')) return;
+        this.redeemPaymentService.delete(payment.id).subscribe(
+            () => {
+                this.notify.info('Redeem payment deleted.');
+                this.loadRedeemPayments(this.viewRecord?.id);
+            },
+            (error) => this.notify.error(this.errorMessage(error, 'Unable to delete redeem payment.'))
+        );
+    }
+
+    redeemPaymentMethodName(id: number | undefined): string {
+        return this.paymentMethods.find((method) => method.id === id)?.label || '';
     }
 
     private loadViewTickets(links: RedeemRecordTicket[], index: number): void {
