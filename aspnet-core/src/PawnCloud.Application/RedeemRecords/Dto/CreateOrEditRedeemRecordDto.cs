@@ -14,12 +14,11 @@ namespace PawnCloud.RedeemRecords.Dto
         public int numberOfTickets { get; set; }
         public decimal totalAmount { get; set; }
         public decimal totalCustody { get; set; }
-        public decimal totalService { get; set; }
         public decimal grandTotal { get; set; }
         public decimal totalDiscount { get; set; }
         public CreateOrEditRedeemRecordDto() { }
         public CreateOrEditRedeemRecordDto(int? id, string redeemedBy, DateTime redeemedDate, int numberOfTickets,
-            decimal totalAmount, decimal totalCustody, decimal totalService, decimal grandTotal, decimal totalDiscount)
+            decimal totalAmount, decimal totalCustody,  decimal grandTotal, decimal totalDiscount)
         {
             this.Id = id;
             this.redeemedBy = redeemedBy;
@@ -27,7 +26,6 @@ namespace PawnCloud.RedeemRecords.Dto
             this.numberOfTickets = numberOfTickets;
             this.totalAmount = totalAmount;
             this.totalCustody = totalCustody;
-            this.totalService = totalService;
             this.grandTotal = grandTotal;
             this.totalDiscount = totalDiscount;
         }

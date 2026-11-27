@@ -3067,6 +3067,9 @@ namespace PawnCloud.Migrations
                     b.Property<DateTime>("expiryDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("monthDifference")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("monthlyCustody")
                         .HasColumnType("decimal(18,2)");
 
@@ -3077,6 +3080,9 @@ namespace PawnCloud.Migrations
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("slotNumber")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("status")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<decimal>("value")
@@ -3283,6 +3289,9 @@ namespace PawnCloud.Migrations
                     b.Property<int?>("TenantId")
                         .HasColumnType("int");
 
+                    b.Property<int>("monthDifference")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("PawnTicket");
@@ -3345,12 +3354,162 @@ namespace PawnCloud.Migrations
                     b.Property<decimal>("totalDiscount")
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<decimal>("totalService")
+                    b.HasKey("Id");
+
+                    b.ToTable("RedeemRecords");
+                });
+
+            modelBuilder.Entity("PawnCloud.RepawnRecordPayments.RepawnRecordPayment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long?>("CreatorUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("DeleterUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("DeletionTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("LastModificationTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long?>("LastModifierUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int?>("PaymentMethod")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("RepawnRecord")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("amount")
                         .HasColumnType("decimal(18,2)");
 
                     b.HasKey("Id");
 
-                    b.ToTable("RedeemRecords");
+                    b.HasIndex("RepawnRecord");
+
+                    b.ToTable("RepawnRecordPayments");
+                });
+
+            modelBuilder.Entity("PawnCloud.RepawnRecordTickets.RepawnRecordTicket", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long?>("CreatorUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("DeleterUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("DeletionTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("LastModificationTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long?>("LastModifierUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int?>("PawnTicket")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("RepawnRecord")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("monthDifference")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PawnTicket");
+
+                    b.HasIndex("RepawnRecord");
+
+                    b.ToTable("RepawnRecordTickets");
+                });
+
+            modelBuilder.Entity("PawnCloud.RepawnRecords.RepawnRecord", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long?>("CreatorUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("DeleterUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("DeletionTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("LastModificationTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long?>("LastModifierUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int?>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("grandTotal")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("numberOfTickets")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("repawnDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("totalAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("totalCustody")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("totalServiceCharge")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("RepawnRecords");
                 });
 
             modelBuilder.Entity("PawnCloud.UserOutlets.UserOutlet", b =>
@@ -3816,6 +3975,30 @@ namespace PawnCloud.Migrations
                     b.Navigation("PawnTicketFk");
 
                     b.Navigation("RedeemRecordFk");
+                });
+
+            modelBuilder.Entity("PawnCloud.RepawnRecordPayments.RepawnRecordPayment", b =>
+                {
+                    b.HasOne("PawnCloud.RepawnRecords.RepawnRecord", "RepawnRecordFk")
+                        .WithMany()
+                        .HasForeignKey("RepawnRecord");
+
+                    b.Navigation("RepawnRecordFk");
+                });
+
+            modelBuilder.Entity("PawnCloud.RepawnRecordTickets.RepawnRecordTicket", b =>
+                {
+                    b.HasOne("PawnCloud.PawnTickets.PawnTicket", "PawnTicketFk")
+                        .WithMany()
+                        .HasForeignKey("PawnTicket");
+
+                    b.HasOne("PawnCloud.RepawnRecords.RepawnRecord", "RepawnRecordFk")
+                        .WithMany()
+                        .HasForeignKey("RepawnRecord");
+
+                    b.Navigation("PawnTicketFk");
+
+                    b.Navigation("RepawnRecordFk");
                 });
 
             modelBuilder.Entity("PawnCloud.UserOutlets.UserOutlet", b =>

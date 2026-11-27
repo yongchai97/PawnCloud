@@ -24,6 +24,9 @@ namespace PawnCloud.PawnTickets.Dto
         public virtual int? GeneralSetup { get; set; }
         public decimal amountPerGram { get; set; }
         public decimal discount { get; set; }
+        public string status { get; set; }
+        public int monthDifference { get; set; }
+
         public CreateOrEditRedeemRecordDto CreateOrEditRedeemRecordDto { get; set; }
         public RedeemRecordTicketDto RedeemRecordTicketDto { get; set; }
         public List<CustomerPawnItemDto> PawnItems { get; set; } = new List<CustomerPawnItemDto>();
@@ -31,7 +34,8 @@ namespace PawnCloud.PawnTickets.Dto
         public PawnTicketWithRedeemStatusDto() { }
         public PawnTicketWithRedeemStatusDto(int? id, string ticketNo, int? customer, decimal weight, decimal value,
             DateTime pledgedDate, DateTime expiryDate, decimal amount, decimal monthlyCustody,
-            decimal serviceCharge, string slotNumber, int? generalSetup, decimal amountPerGram, decimal discount)
+            decimal serviceCharge, string slotNumber, int? generalSetup, decimal amountPerGram, decimal discount,
+            string status, int monthDifference)
         {
             Id = id;
             TicketNo = ticketNo;
@@ -47,6 +51,8 @@ namespace PawnCloud.PawnTickets.Dto
             GeneralSetup = generalSetup;
             this.amountPerGram = amountPerGram;
             this.discount = discount;
+            this.status = status;
+            this.monthDifference = monthDifference;
         }
     }
 }

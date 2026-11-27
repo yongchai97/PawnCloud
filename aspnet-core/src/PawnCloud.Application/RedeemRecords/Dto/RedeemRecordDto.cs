@@ -13,7 +13,6 @@ namespace PawnCloud.RedeemRecords.Dto
         public int numberOfTickets { get; set; }
         public decimal totalAmount { get; set; }
         public decimal totalCustody { get; set; }
-        public decimal totalService { get; set; }
         public decimal grandTotal { get; set; }
 
     }

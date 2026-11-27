@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using PawnCloud.AuthorizedPeoples;
 using PawnCloud.AuthorizedPeoples.Dto;
 using PawnCloud.Customers;
+using PawnCloud.GeneralSetups;
 using PawnCloud.PawnRequestPermissions;
 using PawnCloud.PawnTickets;
 using PawnCloud.PawnTickets.Dto;
@@ -27,10 +28,12 @@ namespace PawnCloud.RedeemRecords
         private readonly IRepository<Customer> _Customer;
         private readonly IRepository<AuthorizedPeople> _AuthorizedPeople;
         private readonly IRepository<PawnRequestPermission> _PawnRequestPermission;
+        private readonly IRepository<GeneralSetupTable> _GeneralSetupTable;
 
         public RedeemRecordAppService(IRepository<RedeemRecord> RedeemRecord,
             IRepository<RedeemRecordTicket> RedeemRecordTicket, IRepository<PawnTicket> PawnTicket, IRepository<Customer> Customer, 
-            IRepository<AuthorizedPeople> AuthorizedPeople, IRepository<PawnRequestPermission> PawnRequestPermission)
+            IRepository<AuthorizedPeople> AuthorizedPeople, IRepository<PawnRequestPermission> PawnRequestPermission,
+            IRepository<GeneralSetupTable> GeneralSetupTable)
         {
             _RedeemRecord = RedeemRecord;
             _RedeemRecordTicket = RedeemRecordTicket;
@@ -38,6 +41,7 @@ namespace PawnCloud.RedeemRecords
             _Customer = Customer;
             _AuthorizedPeople = AuthorizedPeople;
             _PawnRequestPermission = PawnRequestPermission;
+            _GeneralSetupTable = GeneralSetupTable;
         }
         public async Task<List<RedeemRecord>> GetAll()
         {
@@ -93,7 +97,14 @@ namespace PawnCloud.RedeemRecords
             {
                 throw new UserFriendlyException("This Ticket has a pending request, operation cancelled. Kindly take actions on the ticket first before proceeding with Redeem");
             }
-            var redeemRecordTicket = new RedeemRecordTicket(input.PawnTicket,input.RedeemRecord);
+            var redemptionDate = DateTime.Now;
+            var monthDifference = CalculateCompletedMonths(pawnTicketChecker.pledgedDate, redemptionDate);
+            pawnTicketChecker.monthDifference = monthDifference;
+            pawnTicketChecker.monthlyCustody = await CalculateCustodyAsync(pawnTicketChecker, monthDifference);
+            pawnTicketChecker.status = "REDEEMED";
+            await _PawnTicket.UpdateAsync(pawnTicketChecker);
+
+            var redeemRecordTicket = new RedeemRecordTicket(input.PawnTicket,input.RedeemRecord, monthDifference);
             redeemRecordTicket.TenantId = AbpSession.TenantId;
             await _RedeemRecordTicket.InsertAsync(redeemRecordTicket);
         }
@@ -128,7 +139,7 @@ namespace PawnCloud.RedeemRecords
                     pawnTicket.TicketNo, pawnTicket.Customer, pawnTicket.weight,
                     pawnTicket.value, pawnTicket.pledgedDate, pawnTicket.expiryDate, pawnTicket.amount,
                     pawnTicket.monthlyCustody, pawnTicket.serviceCharge, pawnTicket.slotNumber,
-                    pawnTicket.GeneralSetup, pawnTicket.amountPerGram, pawnTicket.discount);
+                    pawnTicket.GeneralSetup, pawnTicket.amountPerGram, pawnTicket.discount, pawnTicket.status, pawnTicket.monthDifference);
             }
             return createOrEditPawnTicketDto;
         }
@@ -164,13 +175,25 @@ namespace PawnCloud.RedeemRecords
         public async Task<RedeemRecordConsolidated> DynamicCalculateGrandTotal(RedeemRecordConsolidated input)
         {
             RedeemRecordConsolidated currentCalculation = input;
+            var calculationDate = DateTime.Now;
+            foreach (var singlePawnTicket in currentCalculation.createOrEditPawnTicketDtos)
+            {
+                var pawnTicket = await _PawnTicket.FirstOrDefaultAsync(x => x.Id == singlePawnTicket.Id);
+                if (pawnTicket == null)
+                {
+                    continue;
+                }
+
+                singlePawnTicket.monthDifference = CalculateCompletedMonths(pawnTicket.pledgedDate, calculationDate);
+                singlePawnTicket.monthlyCustody = await CalculateCustodyAsync(pawnTicket, singlePawnTicket.monthDifference);
+            }
+
             currentCalculation.createOrEditRedeemRecordDto.numberOfTickets = currentCalculation.createOrEditPawnTicketDtos.Count();
             currentCalculation.createOrEditRedeemRecordDto.totalAmount = currentCalculation.createOrEditPawnTicketDtos.Sum(x=>x.amount);
             currentCalculation.createOrEditRedeemRecordDto.totalCustody = currentCalculation.createOrEditPawnTicketDtos.Sum(x=>x.monthlyCustody);
-            currentCalculation.createOrEditRedeemRecordDto.totalService = currentCalculation.createOrEditPawnTicketDtos.Sum(x=>x.serviceCharge);
             currentCalculation.createOrEditRedeemRecordDto.totalDiscount = currentCalculation.createOrEditPawnTicketDtos.Sum(x => x.discount);
             currentCalculation.createOrEditRedeemRecordDto.grandTotal = currentCalculation.createOrEditPawnTicketDtos.Sum(x => x.amount)
-                + currentCalculation.createOrEditPawnTicketDtos.Sum(x => x.monthlyCustody) + currentCalculation.createOrEditPawnTicketDtos.Sum(x => x.serviceCharge)
+                + currentCalculation.createOrEditPawnTicketDtos.Sum(x => x.monthlyCustody)
                 - currentCalculation.createOrEditRedeemRecordDto.totalDiscount;
             foreach(var singlePawnTicket in currentCalculation.createOrEditPawnTicketDtos)
             {
@@ -178,11 +201,60 @@ namespace PawnCloud.RedeemRecords
                 if(pawnTicket != null)
                 {
                     pawnTicket.discount = singlePawnTicket.discount;
-                    pawnTicket.serviceCharge = singlePawnTicket.serviceCharge;
                     await _PawnTicket.UpdateAsync(pawnTicket);
                 }
             }
             return currentCalculation;
+        }
+
+        private static int CalculateCompletedMonths(DateTime pledgedDate, DateTime redemptionDate)
+        {
+            var monthDifference = (redemptionDate.Year - pledgedDate.Year) * 12 + redemptionDate.Month - pledgedDate.Month;
+            if (redemptionDate.Day < pledgedDate.Day)
+            {
+                monthDifference--;
+            }
+
+            return Math.Max(1, monthDifference);
+        }
+
+        private async Task<decimal> CalculateCustodyAsync(PawnTicket pawnTicket, int monthDifference)
+        {
+            var setupTable = await _GeneralSetupTable.GetAll()
+                .Where(x => x.GeneralSetup == pawnTicket.GeneralSetup && x.effectiveDate <= pawnTicket.pledgedDate)
+                .OrderByDescending(x => x.effectiveDate)
+                .FirstOrDefaultAsync();
+
+            decimal custody = 0;
+            for (var month = 1; month <= monthDifference; month++)
+            {
+                var interestRate = GetInterestRate(setupTable, month);
+                custody += pawnTicket.amount * interestRate / 100;
+            }
+
+            return custody;
+        }
+
+        private static decimal GetInterestRate(GeneralSetupTable setupTable, int month)
+        {
+            decimal interestRate = month switch
+            {
+                1 => setupTable?.firstMonthInterestRate ?? 0,
+                2 => setupTable?.secondMonthInterestRate ?? 0,
+                3 => setupTable?.thirdMonthInterestRate ?? 0,
+                4 => setupTable?.fourthMonthInterestRate ?? 0,
+                5 => setupTable?.fifthMonthInterestRate ?? 0,
+                6 => setupTable?.sixthMonthInterestRate ?? 0,
+                7 => setupTable?.seventhMonthInterestRate ?? 0,
+                8 => setupTable?.eighthMonthInterestRate ?? 0,
+                9 => setupTable?.ninthMonthInterestRate ?? 0,
+                10 => setupTable?.tenthMonthInterestRate ?? 0,
+                11 => setupTable?.eleventhMonthInterestRate ?? 0,
+                12 => setupTable?.twelfthMonthInterestRate ?? 0,
+                _ => setupTable?.maximumPercentage ?? 0,
+            };
+
+            return interestRate > 0 ? interestRate : 2;
         }
         public async Task<string> GetNameOfTheAuthorized(CheckIfAuthorized input)
         {
@@ -201,7 +273,7 @@ namespace PawnCloud.RedeemRecords
         private async Task<ReturnStringAndIdDto> Create(CreateOrEditRedeemRecordDto input)
         {
             var listing = new RedeemRecord(input.redeemedBy,DateTime.Now,input.numberOfTickets,input.totalAmount,
-                input.totalCustody,input.totalService,input.grandTotal,input.totalDiscount);
+                input.totalCustody,input.grandTotal,input.totalDiscount);
             listing.TenantId = AbpSession.TenantId;
             var listingId = await _RedeemRecord.InsertAndGetIdAsync(listing);
             return new ReturnStringAndIdDto { Id = listingId, message = "Redeem Record Created" };
@@ -218,7 +290,6 @@ namespace PawnCloud.RedeemRecords
                 listing.numberOfTickets = input.numberOfTickets;
                 listing.totalAmount = input.totalAmount;
                 listing.totalCustody = input.totalCustody;
-                listing.totalService = input.totalService;
                 listing.grandTotal = input.grandTotal;
                 listing.totalDiscount = input.totalDiscount;
 

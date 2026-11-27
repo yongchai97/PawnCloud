@@ -77,6 +77,12 @@ import { GeneralSetupComponent } from './admin/general-setup/general-setup.compo
                         canActivate: [AppRouteGuard],
                     },
                     {
+                        path: 'repawn-records',
+                        loadChildren: () => import('./repawn-records/repawn-records.module').then((m) => m.RepawnRecordsModule),
+                        data: { permission: 'Pages.PawnTickets' },
+                        canActivate: [AppRouteGuard],
+                    },
+                    {
                         path: 'basic-codes',
                         loadChildren: () => import('./basic-codes/basic-codes.module').then((m) => m.BasicCodesModule),
                         data: { permission: 'Pages.BasicCodes' },

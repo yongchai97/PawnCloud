@@ -11,12 +11,14 @@ namespace PawnCloud.RedeemRecords.Dto
     {
         public virtual int? PawnTicket { get; set; }
         public virtual int? RedeemRecord { get; set; }
+        public int monthDifference { get; set; }
         public CreateOrEditRedeemRecordTicketDto() { }
-        public CreateOrEditRedeemRecordTicketDto(int? id, int? PawnTicket, int? RedeemRecord)
+        public CreateOrEditRedeemRecordTicketDto(int? id, int? PawnTicket, int? RedeemRecord, int monthDifference)
         {
             this.Id = id;
             this.PawnTicket = PawnTicket;
             this.RedeemRecord = RedeemRecord;
+            this.monthDifference = monthDifference;
         }
 
     }

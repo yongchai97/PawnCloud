@@ -633,12 +633,53 @@
                     </tab>
 
                     <tab heading="Redeem">
-                        <div class="table-responsive mt-3">
+                        <div *ngIf="loadingRedeemRecords" class="text-center text-muted py-5">
+                            <i class="fas fa-spinner fa-spin fa-lg mb-2"></i>
+                            <div>Loading redeem records...</div>
+                        </div>
+
+                        <div *ngIf="!loadingRedeemRecords && redeemRecordRows.length" class="table-responsive mt-3">
                             <table class="table table-sm table-striped align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>Redeemed date</th>
+                                        <th>Redeemed by</th>
+                                        <th>Ticket(s)</th>
+                                        <th class="text-right">Amount</th>
+                                        <th class="text-right">Custody</th>
+                                        <th class="text-right">Service</th>
+                                        <th class="text-right">Discount</th>
+                                        <th class="text-right">Grand total</th>
+                                    </tr>
+                                </thead>
                                 <tbody>
-                                    <tr><td class="text-center text-muted">No redeem records available.</td></tr>
+                                    <tr *ngFor="let row of redeemRecordRows">
+                                        <td>{{ row.record.redeemedDate | date:'yyyy-MM-dd' }}</td>
+                                        <td>{{ row.record.redeemedBy || '-' }}</td>
+                                        <td>{{ row.ticketNumbers.join(', ') || '-' }}</td>
+                                        <td class="text-right">{{ row.record.totalAmount | number:'1.2-2' }}</td>
+                                        <td class="text-right">{{ row.record.totalCustody | number:'1.2-2' }}</td>
+                                        <td class="text-right">{{ row.record.totalService | number:'1.2-2' }}</td>
+                                        <td class="text-right">{{ row.record.totalDiscount | number:'1.2-2' }}</td>
+                                        <td class="text-right font-weight-bold">{{ row.record.grandTotal | number:'1.2-2' }}</td>
+                                    </tr>
                                 </tbody>
+                                <tfoot>
+                                    <tr class="font-weight-bold">
+                                        <td colspan="3">Total</td>
+                                        <td class="text-right">{{ redeemRecordTotal('totalAmount') | number:'1.2-2' }}</td>
+                                        <td class="text-right">{{ redeemRecordTotal('totalCustody') | number:'1.2-2' }}</td>
+                                        <td class="text-right">{{ redeemRecordTotal('totalService') | number:'1.2-2' }}</td>
+                                        <td class="text-right">{{ redeemRecordTotal('totalDiscount') | number:'1.2-2' }}</td>
+                                        <td class="text-right">{{ redeemRecordTotal('grandTotal') | number:'1.2-2' }}</td>
+                                    </tr>
+                                </tfoot>
                             </table>
+                        </div>
+
+                        <div *ngIf="!loadingRedeemRecords && !redeemRecordRows.length" class="border rounded text-center text-muted py-5">
+                            <i class="fas fa-hand-holding-usd fa-lg mb-2"></i>
+                            <div>No redeem records have been created for this customer.</div>
                         </div>
                     </tab>
 

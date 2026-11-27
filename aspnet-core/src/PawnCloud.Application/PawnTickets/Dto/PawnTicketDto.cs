@@ -22,5 +22,7 @@ public class PawnTicketDto : EntityDto<int>
     public virtual int? GeneralSetup { get; set; }
     public decimal amountPerGram { get; set; }
     public decimal discount { get; set; }
+    public string status { get; set; }
+    public int monthDifference { get; set; }
 
 }

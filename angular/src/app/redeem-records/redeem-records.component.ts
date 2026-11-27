@@ -291,7 +291,6 @@ export class RedeemRecordsComponent extends AppComponentBase {
         this.redeemRecord.numberOfTickets = 0;
         this.redeemRecord.totalAmount = 0;
         this.redeemRecord.totalCustody = 0;
-        this.redeemRecord.totalService = 0;
         this.redeemRecord.grandTotal = 0;
         this.redeemRecord.totalDiscount = 0;
     }
@@ -564,7 +563,12 @@ export class RedeemRecordsComponent extends AppComponentBase {
         }
 
         const ticketId = rows[index].ticket.id;
-        this.redeemRecordService.createRedeemRecordTicket(new CreateOrEditRedeemRecordTicketDto({ id: undefined, pawnTicket: ticketId, redeemRecord: recordId })).subscribe(
+        this.redeemRecordService.createRedeemRecordTicket(new CreateOrEditRedeemRecordTicketDto({
+            id: undefined,
+            pawnTicket: ticketId,
+            redeemRecord: recordId,
+            monthDifference: rows[index].ticket.monthDifference,
+        })).subscribe(
             () => this.createTicketLinks(recordId, rows, index + 1, message),
             (error) => {
                 this.saving = false;
@@ -597,7 +601,6 @@ export class RedeemRecordsComponent extends AppComponentBase {
         this.redeemRecord.numberOfTickets = 0;
         this.redeemRecord.totalAmount = 0;
         this.redeemRecord.totalCustody = 0;
-        this.redeemRecord.totalService = 0;
         this.redeemRecord.grandTotal = 0;
         this.redeemRecord.totalDiscount = 0;
     }

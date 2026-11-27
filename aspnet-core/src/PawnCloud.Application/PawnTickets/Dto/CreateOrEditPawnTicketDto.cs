@@ -19,10 +19,13 @@ public class CreateOrEditPawnTicketDto : EntityDto<int?>
     public virtual int? GeneralSetup { get; set; }
     public decimal amountPerGram { get; set; }
     public decimal discount { get; set; }
+    public string status { get; set; }
+    public int monthDifference { get; set; }
+
     public CreateOrEditPawnTicketDto() { }
     public CreateOrEditPawnTicketDto(int? id, string ticketNo, int? customer, decimal weight, decimal value,
         DateTime pledgedDate, DateTime expiryDate, decimal amount, decimal monthlyCustody,
-        decimal serviceCharge, string slotNumber, int? generalSetup, decimal amountPerGram, decimal discount)
+        decimal serviceCharge, string slotNumber, int? generalSetup, decimal amountPerGram, decimal discount, string status, int monthDifference)
     {
         Id = id;
         TicketNo = ticketNo;
@@ -38,5 +41,7 @@ public class CreateOrEditPawnTicketDto : EntityDto<int?>
         GeneralSetup = generalSetup;
         this.amountPerGram = amountPerGram;
         this.discount = discount;
+        this.status = status;
+        this.monthDifference = monthDifference;
     }
 }

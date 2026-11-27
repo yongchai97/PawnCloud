@@ -24,6 +24,9 @@ using PawnCloud.PrivateBlackLists;
 using PawnCloud.RedeemPayments;
 using PawnCloud.RedeemRecords;
 using PawnCloud.RedeemRecordTickets;
+using PawnCloud.RepawnRecordPayments;
+using PawnCloud.RepawnRecords;
+using PawnCloud.RepawnRecordTickets;
 using PawnCloud.UserOutlets;
 
 namespace PawnCloud.EntityFrameworkCore;
@@ -58,6 +61,9 @@ public class PawnCloudDbContext : AbpZeroDbContext<Tenant, Role, User, PawnCloud
     public virtual DbSet<RedeemRecordTicket> RedeemRecordTickets { get; set; }
     public virtual DbSet<PawnRequestPermission> PawnRequestPermissions { get; set; }
     public virtual DbSet<RedeemPayment> RedeemPayments { get; set; }
+    public virtual DbSet<RepawnRecord> RepawnRecords { get; set; }
+    public virtual DbSet<RepawnRecordPayment> RepawnRecordPayments { get; set; }
+    public virtual DbSet<RepawnRecordTicket> RepawnRecordTickets { get; set; }
 
     public PawnCloudDbContext(DbContextOptions<PawnCloudDbContext> options)
         : base(options)

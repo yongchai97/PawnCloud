@@ -22,12 +22,14 @@ namespace PawnCloud.RedeemRecordTickets
         [ForeignKey("RedeemRecord")]
 
         public RedeemRecord RedeemRecordFk { get; set; }
+        public int monthDifference { get; set; }
 
         public RedeemRecordTicket() { }
-        public RedeemRecordTicket(int? PawnTicket, int? RedeemRecord) 
+        public RedeemRecordTicket(int? PawnTicket, int? RedeemRecord, int monthDifference) 
         {
             this.PawnTicket = PawnTicket;
             this.RedeemRecord = RedeemRecord;
+            this.monthDifference = monthDifference;
         }
 
     }

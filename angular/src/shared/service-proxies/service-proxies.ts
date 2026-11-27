@@ -7483,6 +7483,751 @@ export class RedeemRecordServiceProxy {
 }
 
 @Injectable()
+export class RepawnRecordServiceProxy {
+    private http: HttpClient;
+    private baseUrl: string;
+    protected jsonParseReviver: ((key: string, value: any) => any) | undefined = undefined;
+
+    constructor(@Inject(HttpClient) http: HttpClient, @Optional() @Inject(API_BASE_URL) baseUrl?: string) {
+        this.http = http;
+        this.baseUrl = baseUrl ?? "";
+    }
+
+    createOrEdit(body: any | undefined): Observable<ReturnStringAndIdDto> {
+        let url_ = this.baseUrl + "/api/services/app/RepawnRecord/CreateOrEdit";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "text/plain"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processCreateOrEdit(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processCreateOrEdit(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<ReturnStringAndIdDto>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<ReturnStringAndIdDto>;
+        }));
+    }
+
+    protected processCreateOrEdit(response: HttpResponseBase): Observable<ReturnStringAndIdDto> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+                const resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+                return _observableOf(ReturnStringAndIdDto.fromJS(resultData200));
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+                return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @return OK
+     */
+    getAll(): Observable<RepawnRecord[]> {
+        let url_ = this.baseUrl + "/api/services/app/RepawnRecord/GetAll";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "text/plain"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetAll(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetAll(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<RepawnRecord[]>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<RepawnRecord[]>;
+        }));
+    }
+
+    protected processGetAll(response: HttpResponseBase): Observable<RepawnRecord[]> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            if (Array.isArray(resultData200)) {
+                result200 = [] as any;
+                for (let item of resultData200)
+                    result200.push(RepawnRecord.fromJS(item));
+            }
+            else {
+                result200 = <any>null;
+            }
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @param id (optional) 
+     * @return OK
+     */
+    getById(id: number | undefined): Observable<RepawnRecord> {
+        let url_ = this.baseUrl + "/api/services/app/RepawnRecord/GetById?";
+        if (id === null)
+            throw new Error("The parameter 'id' cannot be null.");
+        else if (id !== undefined)
+            url_ += "id=" + encodeURIComponent("" + id) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "text/plain"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetById(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetById(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<RepawnRecord>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<RepawnRecord>;
+        }));
+    }
+
+    protected processGetById(response: HttpResponseBase): Observable<RepawnRecord> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = RepawnRecord.fromJS(resultData200);
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @param id (optional) 
+     * @return OK
+     */
+    delete(id: number | undefined): Observable<void> {
+        let url_ = this.baseUrl + "/api/services/app/RepawnRecord/Delete?";
+        if (id === null)
+            throw new Error("The parameter 'id' cannot be null.");
+        else if (id !== undefined)
+            url_ += "Id=" + encodeURIComponent("" + id) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+            })
+        };
+
+        return this.http.request("delete", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processDelete(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processDelete(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<void>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<void>;
+        }));
+    }
+
+    protected processDelete(response: HttpResponseBase): Observable<void> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return _observableOf(null as any);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @return OK
+     */
+    getAllRepawnRecordTicket(): Observable<RepawnRecordTicket[]> {
+        let url_ = this.baseUrl + "/api/services/app/RepawnRecord/GetAllRepawnRecordTicket";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "text/plain"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetAllRepawnRecordTicket(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetAllRepawnRecordTicket(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<RepawnRecordTicket[]>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<RepawnRecordTicket[]>;
+        }));
+    }
+
+    protected processGetAllRepawnRecordTicket(response: HttpResponseBase): Observable<RepawnRecordTicket[]> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            if (Array.isArray(resultData200)) {
+                result200 = [] as any;
+                for (let item of resultData200)
+                    result200.push(RepawnRecordTicket.fromJS(item));
+            }
+            else {
+                result200 = <any>null;
+            }
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @param id (optional) 
+     * @return OK
+     */
+    getAllRepawnRecordTicketWithId(id: number | undefined): Observable<RepawnRecordTicket[]> {
+        let url_ = this.baseUrl + "/api/services/app/RepawnRecord/GetAllRepawnRecordTicketWithId?";
+        if (id === null)
+            throw new Error("The parameter 'id' cannot be null.");
+        else if (id !== undefined)
+            url_ += "id=" + encodeURIComponent("" + id) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "text/plain"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetAllRepawnRecordTicketWithId(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetAllRepawnRecordTicketWithId(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<RepawnRecordTicket[]>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<RepawnRecordTicket[]>;
+        }));
+    }
+
+    protected processGetAllRepawnRecordTicketWithId(response: HttpResponseBase): Observable<RepawnRecordTicket[]> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            if (Array.isArray(resultData200)) {
+                result200 = [] as any;
+                for (let item of resultData200)
+                    result200.push(RepawnRecordTicket.fromJS(item));
+            }
+            else {
+                result200 = <any>null;
+            }
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @param body (optional) 
+     * @return OK
+     */
+    createRepawnRecordTicket(body: CreateOrEditRepawnRecordTicketDto | undefined): Observable<void> {
+        let url_ = this.baseUrl + "/api/services/app/RepawnRecord/CreateRepawnRecordTicket";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processCreateRepawnRecordTicket(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processCreateRepawnRecordTicket(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<void>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<void>;
+        }));
+    }
+
+    protected processCreateRepawnRecordTicket(response: HttpResponseBase): Observable<void> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return _observableOf(null as any);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @param id (optional) 
+     * @return OK
+     */
+    deleteRepawnRecordTicket(id: number | undefined): Observable<void> {
+        let url_ = this.baseUrl + "/api/services/app/RepawnRecord/DeleteRepawnRecordTicket?";
+        if (id === null)
+            throw new Error("The parameter 'id' cannot be null.");
+        else if (id !== undefined)
+            url_ += "Id=" + encodeURIComponent("" + id) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+            })
+        };
+
+        return this.http.request("delete", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processDeleteRepawnRecordTicket(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processDeleteRepawnRecordTicket(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<void>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<void>;
+        }));
+    }
+
+    protected processDeleteRepawnRecordTicket(response: HttpResponseBase): Observable<void> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return _observableOf(null as any);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @param nRIC (optional) 
+     * @param ticketNumber (optional) 
+     * @return OK
+     */
+    getTheRelatedPawnTicketViaTicketNumber(nRIC: string | undefined, ticketNumber: string | undefined): Observable<CreateOrEditPawnTicketDto> {
+        let url_ = this.baseUrl + "/api/services/app/RepawnRecord/GetTheRelatedPawnTicketViaTicketNumber?";
+        if (nRIC === null)
+            throw new Error("The parameter 'nRIC' cannot be null.");
+        else if (nRIC !== undefined)
+            url_ += "NRIC=" + encodeURIComponent("" + nRIC) + "&";
+        if (ticketNumber === null)
+            throw new Error("The parameter 'ticketNumber' cannot be null.");
+        else if (ticketNumber !== undefined)
+            url_ += "ticketNumber=" + encodeURIComponent("" + ticketNumber) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "text/plain"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetTheRelatedPawnTicketViaTicketNumber(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetTheRelatedPawnTicketViaTicketNumber(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<CreateOrEditPawnTicketDto>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<CreateOrEditPawnTicketDto>;
+        }));
+    }
+
+    protected processGetTheRelatedPawnTicketViaTicketNumber(response: HttpResponseBase): Observable<CreateOrEditPawnTicketDto> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = CreateOrEditPawnTicketDto.fromJS(resultData200);
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @param body (optional) 
+     * @return OK
+     */
+    checkIfPawnTicketValidByAuthorizedPeople(body: CheckIfAuthorized | undefined): Observable<boolean> {
+        let url_ = this.baseUrl + "/api/services/app/RepawnRecord/CheckIfPawnTicketValidByAuthorizedPeople";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "text/plain"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processCheckIfPawnTicketValidByAuthorizedPeople(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processCheckIfPawnTicketValidByAuthorizedPeople(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<boolean>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<boolean>;
+        }));
+    }
+
+    protected processCheckIfPawnTicketValidByAuthorizedPeople(response: HttpResponseBase): Observable<boolean> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+                result200 = resultData200 !== undefined ? resultData200 : <any>null;
+    
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @param body (optional) 
+     * @return OK
+     */
+    checkIfPawnTicketRedeemed(body: CheckIfAuthorized | undefined): Observable<boolean> {
+        let url_ = this.baseUrl + "/api/services/app/RepawnRecord/CheckIfPawnTicketRedeemed";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "text/plain"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processCheckIfPawnTicketRedeemed(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processCheckIfPawnTicketRedeemed(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<boolean>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<boolean>;
+        }));
+    }
+
+    protected processCheckIfPawnTicketRedeemed(response: HttpResponseBase): Observable<boolean> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+                result200 = resultData200 !== undefined ? resultData200 : <any>null;
+    
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @param body (optional) 
+     * @return OK
+     */
+    dynamicCalculateGrandTotal(body: any | undefined): Observable<any> {
+        let url_ = this.baseUrl + "/api/services/app/RepawnRecord/DynamicCalculateGrandTotal";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "text/plain"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processDynamicCalculateGrandTotal(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processDynamicCalculateGrandTotal(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<any>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<any>;
+        }));
+    }
+
+    protected processDynamicCalculateGrandTotal(response: HttpResponseBase): Observable<any> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+                result200 = resultData200;
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @param nRIC (optional) 
+     * @param ticketNumber (optional) 
+     * @return OK
+     */
+    getNameOfTheAuthorized(nRIC: string | undefined, ticketNumber: string | undefined): Observable<string> {
+        let url_ = this.baseUrl + "/api/services/app/RepawnRecord/GetNameOfTheAuthorized?";
+        if (nRIC === null)
+            throw new Error("The parameter 'nRIC' cannot be null.");
+        else if (nRIC !== undefined)
+            url_ += "NRIC=" + encodeURIComponent("" + nRIC) + "&";
+        if (ticketNumber === null)
+            throw new Error("The parameter 'ticketNumber' cannot be null.");
+        else if (ticketNumber !== undefined)
+            url_ += "ticketNumber=" + encodeURIComponent("" + ticketNumber) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "text/plain"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetNameOfTheAuthorized(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetNameOfTheAuthorized(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<string>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<string>;
+        }));
+    }
+
+    protected processGetNameOfTheAuthorized(response: HttpResponseBase): Observable<string> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+                result200 = resultData200 !== undefined ? resultData200 : <any>null;
+    
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+}
+
+@Injectable()
 export class RoleServiceProxy {
     private http: HttpClient;
     private baseUrl: string;
@@ -11341,6 +12086,8 @@ export class CreateOrEditPawnTicketDto implements ICreateOrEditPawnTicketDto {
     generalSetup: number | undefined;
     amountPerGram: number;
     discount: number;
+    status: string | undefined;
+    monthDifference: number;
 
     constructor(data?: ICreateOrEditPawnTicketDto) {
         if (data) {
@@ -11367,6 +12114,8 @@ export class CreateOrEditPawnTicketDto implements ICreateOrEditPawnTicketDto {
             this.generalSetup = _data["generalSetup"];
             this.amountPerGram = _data["amountPerGram"];
             this.discount = _data["discount"];
+            this.status = _data["status"];
+            this.monthDifference = _data["monthDifference"];
         }
     }
 
@@ -11393,6 +12142,8 @@ export class CreateOrEditPawnTicketDto implements ICreateOrEditPawnTicketDto {
         data["generalSetup"] = this.generalSetup;
         data["amountPerGram"] = this.amountPerGram;
         data["discount"] = this.discount;
+        data["status"] = this.status;
+        data["monthDifference"] = this.monthDifference;
         return data;
     }
 
@@ -11419,6 +12170,8 @@ export interface ICreateOrEditPawnTicketDto {
     generalSetup: number | undefined;
     amountPerGram: number;
     discount: number;
+    status: string | undefined;
+    monthDifference: number;
 }
 
 export class CreateOrEditPrivateBlackListDto implements ICreateOrEditPrivateBlackListDto {
@@ -11479,7 +12232,6 @@ export class CreateOrEditRedeemRecordDto implements ICreateOrEditRedeemRecordDto
     numberOfTickets: number;
     totalAmount: number;
     totalCustody: number;
-    totalService: number;
     grandTotal: number;
     totalDiscount: number;
 
@@ -11500,7 +12252,6 @@ export class CreateOrEditRedeemRecordDto implements ICreateOrEditRedeemRecordDto
             this.numberOfTickets = _data["numberOfTickets"];
             this.totalAmount = _data["totalAmount"];
             this.totalCustody = _data["totalCustody"];
-            this.totalService = _data["totalService"];
             this.grandTotal = _data["grandTotal"];
             this.totalDiscount = _data["totalDiscount"];
         }
@@ -11521,7 +12272,6 @@ export class CreateOrEditRedeemRecordDto implements ICreateOrEditRedeemRecordDto
         data["numberOfTickets"] = this.numberOfTickets;
         data["totalAmount"] = this.totalAmount;
         data["totalCustody"] = this.totalCustody;
-        data["totalService"] = this.totalService;
         data["grandTotal"] = this.grandTotal;
         data["totalDiscount"] = this.totalDiscount;
         return data;
@@ -11542,7 +12292,6 @@ export interface ICreateOrEditRedeemRecordDto {
     numberOfTickets: number;
     totalAmount: number;
     totalCustody: number;
-    totalService: number;
     grandTotal: number;
     totalDiscount: number;
 }
@@ -11551,6 +12300,7 @@ export class CreateOrEditRedeemRecordTicketDto implements ICreateOrEditRedeemRec
     id: number | undefined;
     pawnTicket: number | undefined;
     redeemRecord: number | undefined;
+    monthDifference: number;
 
     constructor(data?: ICreateOrEditRedeemRecordTicketDto) {
         if (data) {
@@ -11566,6 +12316,7 @@ export class CreateOrEditRedeemRecordTicketDto implements ICreateOrEditRedeemRec
             this.id = _data["id"];
             this.pawnTicket = _data["pawnTicket"];
             this.redeemRecord = _data["redeemRecord"];
+            this.monthDifference = _data["monthDifference"];
         }
     }
 
@@ -11581,6 +12332,7 @@ export class CreateOrEditRedeemRecordTicketDto implements ICreateOrEditRedeemRec
         data["id"] = this.id;
         data["pawnTicket"] = this.pawnTicket;
         data["redeemRecord"] = this.redeemRecord;
+        data["monthDifference"] = this.monthDifference;
         return data;
     }
 
@@ -11596,6 +12348,62 @@ export interface ICreateOrEditRedeemRecordTicketDto {
     id: number | undefined;
     pawnTicket: number | undefined;
     redeemRecord: number | undefined;
+    monthDifference: number;
+}
+
+export class CreateOrEditRepawnRecordTicketDto implements ICreateOrEditRepawnRecordTicketDto {
+    id: number | undefined;
+    repawnRecord: number;
+    pawnTicket: number;
+    monthDifference: number;
+
+    constructor(data?: ICreateOrEditRepawnRecordTicketDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.repawnRecord = _data["repawnRecord"];
+            this.pawnTicket = _data["pawnTicket"];
+            this.monthDifference = _data["monthDifference"];
+        }
+    }
+
+    static fromJS(data: any): CreateOrEditRepawnRecordTicketDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new CreateOrEditRepawnRecordTicketDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["repawnRecord"] = this.repawnRecord;
+        data["pawnTicket"] = this.pawnTicket;
+        data["monthDifference"] = this.monthDifference;
+        return data;
+    }
+
+    clone(): CreateOrEditRepawnRecordTicketDto {
+        const json = this.toJSON();
+        let result = new CreateOrEditRepawnRecordTicketDto();
+        result.init(json);
+        return result;
+    }
+}
+
+export interface ICreateOrEditRepawnRecordTicketDto {
+    id: number | undefined;
+    repawnRecord: number;
+    pawnTicket: number;
+    monthDifference: number;
 }
 
 export class CreateOrEditUserOutletDto implements ICreateOrEditUserOutletDto {
@@ -14858,6 +15666,8 @@ export class PawnTicket implements IPawnTicket {
     generalSetupFk: GeneralSetup;
     amountPerGram: number;
     discount: number;
+    status: string | undefined;
+    monthDifference: number;
 
     constructor(data?: IPawnTicket) {
         if (data) {
@@ -14894,6 +15704,8 @@ export class PawnTicket implements IPawnTicket {
             this.generalSetupFk = _data["generalSetupFk"] ? GeneralSetup.fromJS(_data["generalSetupFk"]) : <any>undefined;
             this.amountPerGram = _data["amountPerGram"];
             this.discount = _data["discount"];
+            this.status = _data["status"];
+            this.monthDifference = _data["monthDifference"];
         }
     }
 
@@ -14930,6 +15742,8 @@ export class PawnTicket implements IPawnTicket {
         data["generalSetupFk"] = this.generalSetupFk ? this.generalSetupFk.toJSON() : <any>undefined;
         data["amountPerGram"] = this.amountPerGram;
         data["discount"] = this.discount;
+        data["status"] = this.status;
+        data["monthDifference"] = this.monthDifference;
         return data;
     }
 
@@ -14966,6 +15780,8 @@ export interface IPawnTicket {
     generalSetupFk: GeneralSetup;
     amountPerGram: number;
     discount: number;
+    status: string | undefined;
+    monthDifference: number;
 }
 
 export class PawnTicketDocument implements IPawnTicketDocument {
@@ -15083,6 +15899,8 @@ export class PawnTicketDto implements IPawnTicketDto {
     generalSetup: number | undefined;
     amountPerGram: number;
     discount: number;
+    status: string | undefined;
+    monthDifference: number;
 
     constructor(data?: IPawnTicketDto) {
         if (data) {
@@ -15110,6 +15928,8 @@ export class PawnTicketDto implements IPawnTicketDto {
             this.generalSetup = _data["generalSetup"];
             this.amountPerGram = _data["amountPerGram"];
             this.discount = _data["discount"];
+            this.status = _data["status"];
+            this.monthDifference = _data["monthDifference"];
         }
     }
 
@@ -15137,6 +15957,8 @@ export class PawnTicketDto implements IPawnTicketDto {
         data["generalSetup"] = this.generalSetup;
         data["amountPerGram"] = this.amountPerGram;
         data["discount"] = this.discount;
+        data["status"] = this.status;
+        data["monthDifference"] = this.monthDifference;
         return data;
     }
 
@@ -15164,6 +15986,8 @@ export interface IPawnTicketDto {
     generalSetup: number | undefined;
     amountPerGram: number;
     discount: number;
+    status: string | undefined;
+    monthDifference: number;
 }
 
 export class PawnTicketDtoPagedResultDto implements IPawnTicketDtoPagedResultDto {
@@ -15480,6 +16304,8 @@ export class PawnTicketWithRedeemStatusDto implements IPawnTicketWithRedeemStatu
     generalSetup: number | undefined;
     amountPerGram: number;
     discount: number;
+    status: string | undefined;
+    monthDifference: number;
     createOrEditRedeemRecordDto: CreateOrEditRedeemRecordDto;
     redeemRecordTicketDto: RedeemRecordTicketDto;
     pawnItems: CustomerPawnItemDto[] | undefined;
@@ -15509,6 +16335,8 @@ export class PawnTicketWithRedeemStatusDto implements IPawnTicketWithRedeemStatu
             this.generalSetup = _data["generalSetup"];
             this.amountPerGram = _data["amountPerGram"];
             this.discount = _data["discount"];
+            this.status = _data["status"];
+            this.monthDifference = _data["monthDifference"];
             this.createOrEditRedeemRecordDto = _data["createOrEditRedeemRecordDto"] ? CreateOrEditRedeemRecordDto.fromJS(_data["createOrEditRedeemRecordDto"]) : <any>undefined;
             this.redeemRecordTicketDto = _data["redeemRecordTicketDto"] ? RedeemRecordTicketDto.fromJS(_data["redeemRecordTicketDto"]) : <any>undefined;
             if (Array.isArray(_data["pawnItems"])) {
@@ -15542,6 +16370,8 @@ export class PawnTicketWithRedeemStatusDto implements IPawnTicketWithRedeemStatu
         data["generalSetup"] = this.generalSetup;
         data["amountPerGram"] = this.amountPerGram;
         data["discount"] = this.discount;
+        data["status"] = this.status;
+        data["monthDifference"] = this.monthDifference;
         data["createOrEditRedeemRecordDto"] = this.createOrEditRedeemRecordDto ? this.createOrEditRedeemRecordDto.toJSON() : <any>undefined;
         data["redeemRecordTicketDto"] = this.redeemRecordTicketDto ? this.redeemRecordTicketDto.toJSON() : <any>undefined;
         if (Array.isArray(this.pawnItems)) {
@@ -15575,6 +16405,8 @@ export interface IPawnTicketWithRedeemStatusDto {
     generalSetup: number | undefined;
     amountPerGram: number;
     discount: number;
+    status: string | undefined;
+    monthDifference: number;
     createOrEditRedeemRecordDto: CreateOrEditRedeemRecordDto;
     redeemRecordTicketDto: RedeemRecordTicketDto;
     pawnItems: CustomerPawnItemDto[] | undefined;
@@ -15930,7 +16762,6 @@ export class RedeemRecord implements IRedeemRecord {
     numberOfTickets: number;
     totalAmount: number;
     totalCustody: number;
-    totalService: number;
     grandTotal: number;
     totalDiscount: number;
 
@@ -15959,7 +16790,6 @@ export class RedeemRecord implements IRedeemRecord {
             this.numberOfTickets = _data["numberOfTickets"];
             this.totalAmount = _data["totalAmount"];
             this.totalCustody = _data["totalCustody"];
-            this.totalService = _data["totalService"];
             this.grandTotal = _data["grandTotal"];
             this.totalDiscount = _data["totalDiscount"];
         }
@@ -15988,7 +16818,6 @@ export class RedeemRecord implements IRedeemRecord {
         data["numberOfTickets"] = this.numberOfTickets;
         data["totalAmount"] = this.totalAmount;
         data["totalCustody"] = this.totalCustody;
-        data["totalService"] = this.totalService;
         data["grandTotal"] = this.grandTotal;
         data["totalDiscount"] = this.totalDiscount;
         return data;
@@ -16017,7 +16846,6 @@ export interface IRedeemRecord {
     numberOfTickets: number;
     totalAmount: number;
     totalCustody: number;
-    totalService: number;
     grandTotal: number;
     totalDiscount: number;
 }
@@ -16103,6 +16931,7 @@ export class RedeemRecordTicket implements IRedeemRecordTicket {
     pawnTicketFk: PawnTicket;
     redeemRecord: number | undefined;
     redeemRecordFk: RedeemRecord;
+    monthDifference: number;
 
     constructor(data?: IRedeemRecordTicket) {
         if (data) {
@@ -16128,6 +16957,7 @@ export class RedeemRecordTicket implements IRedeemRecordTicket {
             this.pawnTicketFk = _data["pawnTicketFk"] ? PawnTicket.fromJS(_data["pawnTicketFk"]) : <any>undefined;
             this.redeemRecord = _data["redeemRecord"];
             this.redeemRecordFk = _data["redeemRecordFk"] ? RedeemRecord.fromJS(_data["redeemRecordFk"]) : <any>undefined;
+            this.monthDifference = _data["monthDifference"];
         }
     }
 
@@ -16153,6 +16983,7 @@ export class RedeemRecordTicket implements IRedeemRecordTicket {
         data["pawnTicketFk"] = this.pawnTicketFk ? this.pawnTicketFk.toJSON() : <any>undefined;
         data["redeemRecord"] = this.redeemRecord;
         data["redeemRecordFk"] = this.redeemRecordFk ? this.redeemRecordFk.toJSON() : <any>undefined;
+        data["monthDifference"] = this.monthDifference;
         return data;
     }
 
@@ -16178,6 +17009,7 @@ export interface IRedeemRecordTicket {
     pawnTicketFk: PawnTicket;
     redeemRecord: number | undefined;
     redeemRecordFk: RedeemRecord;
+    monthDifference: number;
 }
 
 export class RedeemRecordTicketDto implements IRedeemRecordTicketDto {
@@ -16331,6 +17163,200 @@ export class RegisterOutput implements IRegisterOutput {
 
 export interface IRegisterOutput {
     canLogin: boolean;
+}
+
+export class RepawnRecord implements IRepawnRecord {
+    id: number;
+    creationTime: moment.Moment;
+    creatorUserId: number | undefined;
+    lastModificationTime: moment.Moment | undefined;
+    lastModifierUserId: number | undefined;
+    isDeleted: boolean;
+    deleterUserId: number | undefined;
+    deletionTime: moment.Moment | undefined;
+    tenantId: number | undefined;
+    repawnDate: moment.Moment;
+    numberOfTickets: number;
+    totalAmount: number;
+    totalCustody: number;
+    totalServiceCharge: number;
+    grandTotal: number;
+
+    constructor(data?: IRepawnRecord) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.creationTime = _data["creationTime"] ? moment(_data["creationTime"].toString()) : <any>undefined;
+            this.creatorUserId = _data["creatorUserId"];
+            this.lastModificationTime = _data["lastModificationTime"] ? moment(_data["lastModificationTime"].toString()) : <any>undefined;
+            this.lastModifierUserId = _data["lastModifierUserId"];
+            this.isDeleted = _data["isDeleted"];
+            this.deleterUserId = _data["deleterUserId"];
+            this.deletionTime = _data["deletionTime"] ? moment(_data["deletionTime"].toString()) : <any>undefined;
+            this.tenantId = _data["tenantId"];
+            this.repawnDate = _data["repawnDate"] ? moment(_data["repawnDate"].toString()) : <any>undefined;
+            this.numberOfTickets = _data["numberOfTickets"];
+            this.totalAmount = _data["totalAmount"];
+            this.totalCustody = _data["totalCustody"];
+            this.totalServiceCharge = _data["totalServiceCharge"];
+            this.grandTotal = _data["grandTotal"];
+        }
+    }
+
+    static fromJS(data: any): RepawnRecord {
+        data = typeof data === 'object' ? data : {};
+        let result = new RepawnRecord();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["creationTime"] = this.creationTime ? this.creationTime.toISOString() : <any>undefined;
+        data["creatorUserId"] = this.creatorUserId;
+        data["lastModificationTime"] = this.lastModificationTime ? this.lastModificationTime.toISOString() : <any>undefined;
+        data["lastModifierUserId"] = this.lastModifierUserId;
+        data["isDeleted"] = this.isDeleted;
+        data["deleterUserId"] = this.deleterUserId;
+        data["deletionTime"] = this.deletionTime ? this.deletionTime.toISOString() : <any>undefined;
+        data["tenantId"] = this.tenantId;
+        data["repawnDate"] = this.repawnDate ? this.repawnDate.toISOString() : <any>undefined;
+        data["numberOfTickets"] = this.numberOfTickets;
+        data["totalAmount"] = this.totalAmount;
+        data["totalCustody"] = this.totalCustody;
+        data["totalServiceCharge"] = this.totalServiceCharge;
+        data["grandTotal"] = this.grandTotal;
+        return data;
+    }
+
+    clone(): RepawnRecord {
+        const json = this.toJSON();
+        let result = new RepawnRecord();
+        result.init(json);
+        return result;
+    }
+}
+
+export interface IRepawnRecord {
+    id: number;
+    creationTime: moment.Moment;
+    creatorUserId: number | undefined;
+    lastModificationTime: moment.Moment | undefined;
+    lastModifierUserId: number | undefined;
+    isDeleted: boolean;
+    deleterUserId: number | undefined;
+    deletionTime: moment.Moment | undefined;
+    tenantId: number | undefined;
+    repawnDate: moment.Moment;
+    numberOfTickets: number;
+    totalAmount: number;
+    totalCustody: number;
+    totalServiceCharge: number;
+    grandTotal: number;
+}
+
+export class RepawnRecordTicket implements IRepawnRecordTicket {
+    id: number;
+    creationTime: moment.Moment;
+    creatorUserId: number | undefined;
+    lastModificationTime: moment.Moment | undefined;
+    lastModifierUserId: number | undefined;
+    isDeleted: boolean;
+    deleterUserId: number | undefined;
+    deletionTime: moment.Moment | undefined;
+    tenantId: number | undefined;
+    pawnTicket: number | undefined;
+    pawnTicketFk: PawnTicket;
+    repawnRecord: number | undefined;
+    repawnRecordFk: RepawnRecord;
+    monthDifference: number;
+
+    constructor(data?: IRepawnRecordTicket) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.creationTime = _data["creationTime"] ? moment(_data["creationTime"].toString()) : <any>undefined;
+            this.creatorUserId = _data["creatorUserId"];
+            this.lastModificationTime = _data["lastModificationTime"] ? moment(_data["lastModificationTime"].toString()) : <any>undefined;
+            this.lastModifierUserId = _data["lastModifierUserId"];
+            this.isDeleted = _data["isDeleted"];
+            this.deleterUserId = _data["deleterUserId"];
+            this.deletionTime = _data["deletionTime"] ? moment(_data["deletionTime"].toString()) : <any>undefined;
+            this.tenantId = _data["tenantId"];
+            this.pawnTicket = _data["pawnTicket"];
+            this.pawnTicketFk = _data["pawnTicketFk"] ? PawnTicket.fromJS(_data["pawnTicketFk"]) : <any>undefined;
+            this.repawnRecord = _data["repawnRecord"];
+            this.repawnRecordFk = _data["repawnRecordFk"] ? RepawnRecord.fromJS(_data["repawnRecordFk"]) : <any>undefined;
+            this.monthDifference = _data["monthDifference"];
+        }
+    }
+
+    static fromJS(data: any): RepawnRecordTicket {
+        data = typeof data === 'object' ? data : {};
+        let result = new RepawnRecordTicket();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["creationTime"] = this.creationTime ? this.creationTime.toISOString() : <any>undefined;
+        data["creatorUserId"] = this.creatorUserId;
+        data["lastModificationTime"] = this.lastModificationTime ? this.lastModificationTime.toISOString() : <any>undefined;
+        data["lastModifierUserId"] = this.lastModifierUserId;
+        data["isDeleted"] = this.isDeleted;
+        data["deleterUserId"] = this.deleterUserId;
+        data["deletionTime"] = this.deletionTime ? this.deletionTime.toISOString() : <any>undefined;
+        data["tenantId"] = this.tenantId;
+        data["pawnTicket"] = this.pawnTicket;
+        data["pawnTicketFk"] = this.pawnTicketFk ? this.pawnTicketFk.toJSON() : <any>undefined;
+        data["repawnRecord"] = this.repawnRecord;
+        data["repawnRecordFk"] = this.repawnRecordFk ? this.repawnRecordFk.toJSON() : <any>undefined;
+        data["monthDifference"] = this.monthDifference;
+        return data;
+    }
+
+    clone(): RepawnRecordTicket {
+        const json = this.toJSON();
+        let result = new RepawnRecordTicket();
+        result.init(json);
+        return result;
+    }
+}
+
+export interface IRepawnRecordTicket {
+    id: number;
+    creationTime: moment.Moment;
+    creatorUserId: number | undefined;
+    lastModificationTime: moment.Moment | undefined;
+    lastModifierUserId: number | undefined;
+    isDeleted: boolean;
+    deleterUserId: number | undefined;
+    deletionTime: moment.Moment | undefined;
+    tenantId: number | undefined;
+    pawnTicket: number | undefined;
+    pawnTicketFk: PawnTicket;
+    repawnRecord: number | undefined;
+    repawnRecordFk: RepawnRecord;
+    monthDifference: number;
 }
 
 export class ResetPasswordDto implements IResetPasswordDto {

@@ -114,7 +114,7 @@ public class PawnTicketAppService : ApplicationService, IPawnTicketAppService
         {
             dto = new CreateOrEditPawnTicketDto(entity.Id, entity.TicketNo, entity.Customer, entity.weight, entity.value,
     entity.pledgedDate, entity.expiryDate, entity.amount, entity.monthlyCustody, entity.serviceCharge,
-    entity.slotNumber, entity.GeneralSetup, entity.amountPerGram, entity.discount);
+    entity.slotNumber, entity.GeneralSetup, entity.amountPerGram, entity.discount, entity.status, entity.monthDifference);
         }
         return new GetPawnTicketForEditOutput { PawnTicket = dto };
     }
@@ -174,7 +174,7 @@ public class PawnTicketAppService : ApplicationService, IPawnTicketAppService
             //await PermissionChecker.AuthorizeAsync(PermissionNames.Pages_PawnTickets_Create);
             var entity = new PawnTicket(input.TicketNo, input.Customer, input.weight, input.value,
     input.pledgedDate, input.expiryDate, input.amount, input.monthlyCustody, input.serviceCharge,
-    input.slotNumber, input.GeneralSetup, input.amountPerGram, input.discount);
+    input.slotNumber, input.GeneralSetup, input.amountPerGram, input.discount,"",0);
             entity.TenantId = AbpSession.TenantId;
             await _repository.InsertAndGetIdAsync(entity);
             return entity.Id;
@@ -382,7 +382,7 @@ public class PawnTicketAppService : ApplicationService, IPawnTicketAppService
             ticket = new PawnTicket(input.Ticket.TicketNo, input.Ticket.Customer, input.Ticket.weight, 
                 input.Ticket.value, input.Ticket.pledgedDate, input.Ticket.expiryDate, 
                 input.Ticket.amount, input.Ticket.monthlyCustody, input.Ticket.serviceCharge,
-                input.Ticket.slotNumber, input.Ticket.GeneralSetup, input.Ticket.amountPerGram, input.Ticket.discount);
+                input.Ticket.slotNumber, input.Ticket.GeneralSetup, input.Ticket.amountPerGram, input.Ticket.discount,"",0);
             ticket.TenantId = AbpSession.TenantId;
             input.Ticket.Id = await _repository.InsertAndGetIdAsync(ticket);
         }
@@ -470,12 +470,12 @@ public class PawnTicketAppService : ApplicationService, IPawnTicketAppService
             }
             var ticketDto = new PawnTicketWithRedeemStatusDto(ticket.Id, ticket.TicketNo, ticket.Customer, ticket.weight, ticket.value,
                 ticket.pledgedDate, ticket.expiryDate, ticket.amount, ticket.monthlyCustody, ticket.serviceCharge,
-                ticket.slotNumber, ticket.GeneralSetup, ticket.amountPerGram, ticket.discount);
+                ticket.slotNumber, ticket.GeneralSetup, ticket.amountPerGram, ticket.discount, ticket.status, ticket.monthDifference);
             if (redeemRecord != null)
             {
                 var redeemRecordDto = new CreateOrEditRedeemRecordDto(redeemRecord.Id, redeemRecord.redeemedBy, redeemRecord.redeemedDate,
                     redeemRecord.numberOfTickets, redeemRecord.totalAmount, redeemRecord.totalCustody,
-                    redeemRecord.totalService, redeemRecord.grandTotal, redeemRecord.totalDiscount);
+                     redeemRecord.grandTotal, redeemRecord.totalDiscount);
                 var redeemRecordTicketDto = new RedeemRecordTicketDto
                 {
                     PawnTicket = redeemRecordTicket.PawnTicket,

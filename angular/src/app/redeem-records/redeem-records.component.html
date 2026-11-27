@@ -21,7 +21,6 @@
                                 <th>Tickets</th>
                                 <th>Total amount</th>
                                 <th>Custody</th>
-                                <th>Service</th>
                                 <th>Discount</th>
                                 <th>Grand total</th>
                                 <th class="text-end">Actions</th>
@@ -35,7 +34,6 @@
                                 <td>{{ record.numberOfTickets }}</td>
                                 <td>{{ record.totalAmount | number:'1.2-2' }}</td>
                                 <td>{{ record.totalCustody | number:'1.2-2' }}</td>
-                                <td>{{ record.totalService | number:'1.2-2' }}</td>
                                 <td>{{ record.totalDiscount | number:'1.2-2' }}</td>
                                 <td class="fw-semibold">{{ record.grandTotal | number:'1.2-2' }}</td>
                                 <td class="text-end">
@@ -48,10 +46,10 @@
                                 </td>
                             </tr>
                             <tr *ngIf="!loading && redeemRecords.length === 0">
-                                <td colspan="10" class="text-center text-muted p-4">No redeem records found.</td>
+                                <td colspan="9" class="text-center text-muted p-4">No redeem records found.</td>
                             </tr>
                             <tr *ngIf="loading">
-                                <td colspan="10" class="text-center text-muted p-4"><i class="fas fa-spinner fa-spin me-2"></i>Loading redeem records...</td>
+                                <td colspan="9" class="text-center text-muted p-4"><i class="fas fa-spinner fa-spin me-2"></i>Loading redeem records...</td>
                             </tr>
                         </tbody>
                     </table>
@@ -111,9 +109,9 @@
                                 <th>Weight</th>
                                 <th>Value</th>
                                 <th>Pledged date</th>
+                                <th>Months</th>
                                 <th>Amount</th>
                                 <th>Custody</th>
-                                <th>Service charge</th>
                                 <th>Discount</th>
                                 <th>Actions</th>
                             </tr>
@@ -133,12 +131,9 @@
                                     <td>{{ row.ticket.weight | number:'1.2-2' }}</td>
                                     <td>{{ row.ticket.value | number:'1.2-2' }}</td>
                                     <td>{{ row.ticket.pledgedDate | date:'yyyy-MM-dd' }}</td>
+                                    <td>{{ row.ticket.monthDifference }}</td>
                                     <td>{{ row.ticket.amount | number:'1.2-2' }}</td>
                                     <td>{{ row.ticket.monthlyCustody | number:'1.2-2' }}</td>
-                                    <td>
-                                        <input *ngIf="!row.redeemed" pInputText type="number" min="0" step="0.01" class="redeem-ticket-value" [name]="'service_' + row.ticket.id" [(ngModel)]="row.ticket.serviceCharge" (ngModelChange)="onTicketValueChange()" />
-                                        <span *ngIf="row.redeemed">{{ row.ticket.serviceCharge | number:'1.2-2' }}</span>
-                                    </td>
                                     <td>
                                         <input *ngIf="!row.redeemed" pInputText type="number" min="0" step="0.01" class="redeem-ticket-value" [name]="'discount_' + row.ticket.id" [(ngModel)]="row.ticket.discount" (ngModelChange)="onTicketValueChange()" />
                                         <span *ngIf="row.redeemed">{{ row.ticket.discount | number:'1.2-2' }}</span>
@@ -164,10 +159,9 @@
                         </tbody>
                         <tfoot *ngIf="rows.length">
                             <tr class="table-light fw-semibold">
-                                <td colspan="8" class="text-end">Eligible totals</td>
+                                <td colspan="9" class="text-end">Eligible totals</td>
                                 <td>{{ redeemRecord.totalAmount | number:'1.2-2' }}</td>
                                 <td>{{ redeemRecord.totalCustody | number:'1.2-2' }}</td>
-                                <td>{{ redeemRecord.totalService | number:'1.2-2' }}</td>
                                 <td>{{ redeemRecord.totalDiscount | number:'1.2-2' }}</td>
                                 <td></td>
                             </tr>
@@ -195,7 +189,6 @@
             <div class="col-md-3"><strong>Tickets</strong><div>{{ record.numberOfTickets }}</div></div>
             <div class="col-md-3"><strong>Total amount</strong><div>{{ record.totalAmount | number:'1.2-2' }}</div></div>
             <div class="col-md-3"><strong>Total custody</strong><div>{{ record.totalCustody | number:'1.2-2' }}</div></div>
-            <div class="col-md-3"><strong>Total service</strong><div>{{ record.totalService | number:'1.2-2' }}</div></div>
             <div class="col-md-3"><strong>Total discount</strong><div>{{ record.totalDiscount | number:'1.2-2' }}</div></div>
             <div class="col-md-3"><strong>Grand total</strong><div class="fw-semibold">{{ record.grandTotal | number:'1.2-2' }}</div></div>
         </div>
@@ -214,9 +207,9 @@
                         <th>Weight</th>
                         <th>Value</th>
                         <th>Pledged date</th>
+                        <th>Months</th>
                         <th>Amount</th>
                         <th>Custody</th>
-                        <th>Service charge</th>
                         <th>Discount</th>
                     </tr>
                 </thead>
@@ -234,9 +227,9 @@
                             <td>{{ row.ticket.weight | number:'1.2-2' }}</td>
                             <td>{{ row.ticket.value | number:'1.2-2' }}</td>
                             <td>{{ row.ticket.pledgedDate | date:'yyyy-MM-dd' }}</td>
+                            <td>{{ row.ticket.monthDifference }}</td>
                             <td>{{ row.ticket.amount | number:'1.2-2' }}</td>
                             <td>{{ row.ticket.monthlyCustody | number:'1.2-2' }}</td>
-                            <td>{{ row.ticket.serviceCharge | number:'1.2-2' }}</td>
                             <td>{{ row.ticket.discount | number:'1.2-2' }}</td>
                         </tr>
                         <tr *ngIf="row.expanded">
