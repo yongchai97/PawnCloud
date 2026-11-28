@@ -18,6 +18,7 @@ import {
     PawnItem,
     PawnItemServiceProxy,
     PawnTicketServiceProxy,
+    PawnTicketWithRedeemStatusDto,
     RedeemRecord,
     RedeemRecordConsolidated,
     RedeemRecordTicket,
@@ -63,6 +64,12 @@ export class RedeemRecordsComponent extends AppComponentBase {
     nameLoading = false;
     ticketNumber = '';
     compareTicketNumber = '';
+    availableTickets: PawnTicketWithRedeemStatusDto[] = [];
+    get selectableTickets(): PawnTicketWithRedeemStatusDto[] {
+        const selectedTicketNumbers = new Set(this.rows.map((row) => row.ticket.ticketNo));
+        return this.availableTickets.filter((ticket) => !selectedTicketNumbers.has(ticket.ticketNo));
+    }
+    ticketOptionsLoading = false;
     ticketLoading = false;
     calculating = false;
     saving = false;
@@ -284,6 +291,8 @@ export class RedeemRecordsComponent extends AppComponentBase {
         this.nameLoading = false;
         this.ticketNumber = '';
         this.compareTicketNumber = '';
+        this.availableTickets = [];
+        this.ticketOptionsLoading = false;
         this.ticketLoading = false;
         this.calculating = false;
         this.redeemRecord = new CreateOrEditRedeemRecordDto();
@@ -303,6 +312,8 @@ export class RedeemRecordsComponent extends AppComponentBase {
         this.rows = [];
         this.ticketNumber = '';
         this.compareTicketNumber = '';
+        this.availableTickets = [];
+        this.ticketOptionsLoading = false;
         const requestId = ++this.nameRequestId;
         this.calculationRequestId += 1;
         this.calculating = false;
@@ -338,6 +349,7 @@ export class RedeemRecordsComponent extends AppComponentBase {
                 const directCustomer = (result.items || []).find((customer) => customer.nric?.trim().toLowerCase() === nric.toLowerCase());
                 if (directCustomer?.id) {
                     this.identifiedCustomerId = directCustomer.id;
+                    this.loadAvailableTickets(directCustomer.id, requestId);
                     this.cd.detectChanges();
                     return;
                 }
@@ -346,10 +358,34 @@ export class RedeemRecordsComponent extends AppComponentBase {
                     if (requestId !== this.nameRequestId || this.redeemRecord.redeemedBy?.trim() !== nric) return;
                     const authorizedPerson = (people || []).find((person) => person.nric?.trim().toLowerCase() === nric.toLowerCase());
                     this.identifiedCustomerId = authorizedPerson?.customer;
+                    if (this.identifiedCustomerId) this.loadAvailableTickets(this.identifiedCustomerId, requestId);
                     this.cd.detectChanges();
                 });
             },
             () => undefined
+        );
+    }
+
+    private loadAvailableTickets(customerId: number, requestId: number): void {
+        this.ticketOptionsLoading = true;
+        this.pawnTicketService.getAllTicketsForCustomer(customerId).subscribe(
+            (tickets) => {
+                if (requestId !== this.nameRequestId) return;
+                this.availableTickets = (tickets || [])
+                    .filter((ticket) => {
+                        const status = (ticket.status || '').trim().toUpperCase();
+                        return !!ticket.ticketNo && status !== 'REDEEMED' && status !== 'REPAWNED' && !ticket.redeemRecordTicketDto;
+                    })
+                    .sort((left, right) => (left.ticketNo || '').localeCompare(right.ticketNo || '', undefined, { numeric: true }));
+                this.ticketOptionsLoading = false;
+                this.cd.detectChanges();
+            },
+            (error) => {
+                if (requestId !== this.nameRequestId) return;
+                this.ticketOptionsLoading = false;
+                this.notify.error(this.errorMessage(error, 'Unable to load available pawn tickets.'));
+                this.cd.detectChanges();
+            }
         );
     }
 

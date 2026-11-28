@@ -172,6 +172,29 @@ public class PawnTicketAppService : ApplicationService, IPawnTicketAppService
         else
         {
             //await PermissionChecker.AuthorizeAsync(PermissionNames.Pages_PawnTickets_Create);
+            if (string.IsNullOrWhiteSpace(input.TicketNo))
+            {
+                var generalSetup = input.GeneralSetup.HasValue
+                    ? await _GeneralSetup.FirstOrDefaultAsync(input.GeneralSetup.Value)
+                    : null;
+                var allTickets = await _repository.GetAll().ToListAsync();
+                var allTicketsThisMonth = allTickets.Count(x => x.pledgedDate.Month == input.pledgedDate.Month && x.pledgedDate.Year == input.pledgedDate.Year);
+                input.TicketNo = sharedFunction.GenerateAvailableTicketNumber(
+                    allTickets.Count,
+                    generalSetup,
+                    input.pledgedDate,
+                    input.TicketNo,
+                    allTicketsThisMonth,
+                    allTickets.Select(x => x.TicketNo));
+                if (string.IsNullOrWhiteSpace(input.TicketNo))
+                {
+                    return 0;
+                }
+            }
+            if (await _repository.GetAll().AnyAsync(x => x.TicketNo == input.TicketNo))
+            {
+                return 0;
+            }
             var entity = new PawnTicket(input.TicketNo, input.Customer, input.weight, input.value,
     input.pledgedDate, input.expiryDate, input.amount, input.monthlyCustody, input.serviceCharge,
     input.slotNumber, input.GeneralSetup, input.amountPerGram, input.discount,"",0);
@@ -339,19 +362,25 @@ public class PawnTicketAppService : ApplicationService, IPawnTicketAppService
             {
                 var allTickets = await _repository.GetAll().ToListAsync();
                 var allTicketsThisMonth = allTickets.Where(x => x.pledgedDate.Month == input.Ticket.pledgedDate.Month && x.pledgedDate.Year == input.Ticket.pledgedDate.Year).ToList();
-                bool repeatedTicketNumber = true;
-                while (repeatedTicketNumber)
+                var ticketNumber = sharedFunction.GenerateAvailableTicketNumber(
+                    allTickets.Count,
+                    generalSetup,
+                    input.Ticket.pledgedDate,
+                    input.Ticket.TicketNo,
+                    allTicketsThisMonth.Count,
+                    allTickets.Select(x => x.TicketNo));
+                if (string.IsNullOrWhiteSpace(ticketNumber))
                 {
-                    string ticketNumber = sharedFunction.GenerateTicketNumber(allTickets.Count, generalSetup, input.Ticket.pledgedDate, input.Ticket.TicketNo, allTicketsThisMonth.Count);
-                    var ticketNumberChecker = allTickets.Where(x => x.TicketNo == ticketNumber).FirstOrDefault();
-                    if (ticketNumberChecker == null)
-                    {
-                        repeatedTicketNumber = false;
-                        input.Ticket.TicketNo = ticketNumber;
-                    }
-                    allTickets = await _repository.GetAll().ToListAsync();
+                    return "Error: Unable to generate a unique pawn ticket number from the current ticket-number setup.";
                 }
+                input.Ticket.TicketNo = ticketNumber;
             }
+        }
+        var duplicateTicketNumber = await _repository.GetAll()
+            .AnyAsync(x => x.TicketNo == input.Ticket.TicketNo && x.Id != input.Ticket.Id);
+        if (duplicateTicketNumber)
+        {
+            return "Error: The pawn ticket number is already in use.";
         }
         var editingExistingTicket = input.Ticket.Id != null;
         PawnTicket ticket;

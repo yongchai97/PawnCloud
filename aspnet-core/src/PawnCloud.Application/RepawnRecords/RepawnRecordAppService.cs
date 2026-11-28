@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using PawnCloud.AuthorizedPeoples;
 using PawnCloud.Customers;
 using PawnCloud.GeneralSetups;
+using PawnCloud.PawnItems;
 using PawnCloud.PawnRequestPermissions;
 using PawnCloud.PawnTickets;
 using PawnCloud.PawnTickets.Dto;
@@ -13,8 +14,10 @@ using PawnCloud.RedeemRecords;
 using PawnCloud.RedeemRecords.Dto;
 using PawnCloud.RedeemRecordTickets;
 using PawnCloud.RepawnRecordPayments;
+using PawnCloud.RepawnRecordPayments.Dto;
 using PawnCloud.RepawnRecords.Dto;
 using PawnCloud.RepawnRecordTickets;
+using PawnCloud.SharedFunctions;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -31,25 +34,33 @@ namespace PawnCloud.RepawnRecords
 
         private readonly IRepository<RedeemRecord> _RedeemRecord;
         private readonly IRepository<PawnTicket> _PawnTicket;
+        private readonly IRepository<PawnItem> _PawnItem;
+        private readonly IRepository<PawnTicketDocument> _PawnTicketDocument;
         private readonly IRepository<Customer> _Customer;
         private readonly IRepository<AuthorizedPeople> _AuthorizedPeople;
         private readonly IRepository<RedeemRecordTicket> _RedeemRecordTicket;
         private readonly IRepository<PawnRequestPermission> _PawnRequestPermission;
+        private readonly IRepository<GeneralSetup> _GeneralSetup;
         private readonly IRepository<GeneralSetupTable> _GeneralSetupTable;
+        private readonly SharedFunction _SharedFunction;
 
-        public RepawnRecordAppService(IRepository<RepawnRecord> RepawnRecord, IRepository<RepawnRecordTicket> RepawnRecordTicket, IRepository<RepawnRecordPayment> RepawnRecordPayment, IRepository<RedeemRecord> RedeemRecord, IRepository<PawnTicket> PawnTicket, IRepository<Customer> Customer,
-            IRepository<AuthorizedPeople> AuthorizedPeople, IRepository<RedeemRecordTicket> RedeemRecordTicket, IRepository<PawnRequestPermission> PawnRequestPermission, IRepository<GeneralSetupTable> GeneralSetupTable)
+        public RepawnRecordAppService(IRepository<RepawnRecord> RepawnRecord, IRepository<RepawnRecordTicket> RepawnRecordTicket, IRepository<RepawnRecordPayment> RepawnRecordPayment, IRepository<RedeemRecord> RedeemRecord, IRepository<PawnTicket> PawnTicket, IRepository<PawnItem> PawnItem, IRepository<PawnTicketDocument> PawnTicketDocument, IRepository<Customer> Customer,
+            IRepository<AuthorizedPeople> AuthorizedPeople, IRepository<RedeemRecordTicket> RedeemRecordTicket, IRepository<PawnRequestPermission> PawnRequestPermission, IRepository<GeneralSetup> GeneralSetup, IRepository<GeneralSetupTable> GeneralSetupTable, SharedFunction SharedFunction)
         {
             _RepawnRecord = RepawnRecord;
             _RepawnRecordTicket = RepawnRecordTicket;
             _RepawnRecordPayment = RepawnRecordPayment;
             _RedeemRecord = RedeemRecord;
             _PawnTicket = PawnTicket;
+            _PawnItem = PawnItem;
+            _PawnTicketDocument = PawnTicketDocument;
             _Customer = Customer;
             _AuthorizedPeople = AuthorizedPeople;
             _RedeemRecordTicket = RedeemRecordTicket;
             _PawnRequestPermission = PawnRequestPermission;
+            _GeneralSetup = GeneralSetup;
             _GeneralSetupTable = GeneralSetupTable;
+            _SharedFunction = SharedFunction;
         }
         public async Task<List<RepawnRecord>> GetAll()
         {
@@ -60,6 +71,11 @@ namespace PawnCloud.RepawnRecords
         {
             var listing = await _RepawnRecord.FirstOrDefaultAsync(id);
             return listing;
+        }
+
+        public async Task<List<RepawnRecordPayment>> GetRepawnRecordPayments(int repawnRecordId)
+        {
+            return await _RepawnRecordPayment.GetAllListAsync(x => x.RepawnRecord == repawnRecordId);
         }
 
         public async Task<ReturnStringAndIdDto> CreateOrEdit(CreateOrEditRepawnRecordDto input)
@@ -104,12 +120,77 @@ namespace PawnCloud.RepawnRecords
             var monthDifference = CalculateCompletedMonths(pawnTicketChecker.pledgedDate, DateTime.Now);
             pawnTicketChecker.monthDifference = monthDifference;
             pawnTicketChecker.monthlyCustody = await CalculateCustodyAsync(pawnTicketChecker, monthDifference);
+            await CreateReplacementPawnTicketAsync(pawnTicketChecker, DateTime.Now);
             pawnTicketChecker.status = "REPAWNED";
             await _PawnTicket.UpdateAsync(pawnTicketChecker);
 
             var repawnRecordTicket = new RepawnRecordTicket(input.PawnTicket, input.RepawnRecord, monthDifference);
             repawnRecordTicket.TenantId = AbpSession.TenantId;
             await _RepawnRecordTicket.InsertAsync(repawnRecordTicket);
+        }
+
+        private async Task<PawnTicket> CreateReplacementPawnTicketAsync(PawnTicket originalTicket, DateTime pledgedDate)
+        {
+            if (!originalTicket.GeneralSetup.HasValue)
+            {
+                throw new UserFriendlyException("The original pawn ticket has no general setup, so a replacement ticket cannot be generated.");
+            }
+
+            var generalSetup = await _GeneralSetup.FirstOrDefaultAsync(originalTicket.GeneralSetup.Value);
+            if (generalSetup == null)
+            {
+                throw new UserFriendlyException("The original pawn ticket general setup could not be found, so a replacement ticket cannot be generated.");
+            }
+
+            var allTickets = await _PawnTicket.GetAllListAsync();
+            var allTicketsThisMonth = allTickets.Count(x => x.pledgedDate.Month == pledgedDate.Month && x.pledgedDate.Year == pledgedDate.Year);
+            var ticketNumber = _SharedFunction.GenerateAvailableTicketNumber(
+                allTickets.Count,
+                generalSetup,
+                pledgedDate,
+                string.Empty,
+                allTicketsThisMonth,
+                allTickets.Select(x => x.TicketNo));
+
+            if (string.IsNullOrWhiteSpace(ticketNumber) || ticketNumber == originalTicket.TicketNo)
+            {
+                throw new UserFriendlyException("The current ticket-number setup cannot automatically generate a new ticket number for Repawn.");
+            }
+
+            var replacementTicket = new PawnTicket(ticketNumber, originalTicket.Customer, originalTicket.weight, originalTicket.value,
+                pledgedDate, pledgedDate.AddMonths(generalSetup.monthsBetweenPledgeAndExpiry), originalTicket.amount,
+                originalTicket.monthlyCustody, originalTicket.serviceCharge, originalTicket.slotNumber,
+                originalTicket.GeneralSetup, originalTicket.amountPerGram, originalTicket.discount, string.Empty, 0);
+            replacementTicket.TenantId = AbpSession.TenantId;
+            replacementTicket.Id = await _PawnTicket.InsertAndGetIdAsync(replacementTicket);
+
+            var originalItems = await _PawnItem.GetAllListAsync(x => x.PawnTicket == originalTicket.Id);
+            foreach (var originalItem in originalItems)
+            {
+                var replacementItem = new PawnItem(originalItem.pawnItemNumber, originalItem.quantity, replacementTicket.Id,
+                    originalItem.ItemListing, originalItem.ItemStatus, originalItem.description, originalItem.GoldType,
+                    originalItem.weight, originalItem.length, originalItem.brand, originalItem.IncludedItem,
+                    originalItem.includedItemWeight, originalItem.includedItemValue);
+                replacementItem.TenantId = AbpSession.TenantId;
+                await _PawnItem.InsertAsync(replacementItem);
+            }
+
+            var originalDocuments = await _PawnTicketDocument.GetAllListAsync(x => x.PawnTicket == originalTicket.Id);
+            foreach (var originalDocument in originalDocuments)
+            {
+                var replacementDocument = new PawnTicketDocument
+                {
+                    TenantId = AbpSession.TenantId,
+                    BlobName = originalDocument.BlobName,
+                    OriginalFileName = originalDocument.OriginalFileName,
+                    ContentType = originalDocument.ContentType,
+                    FileSize = originalDocument.FileSize,
+                    PawnTicket = replacementTicket.Id,
+                };
+                await _PawnTicketDocument.InsertAsync(replacementDocument);
+            }
+
+            return replacementTicket;
         }
         public async Task DeleteRepawnRecordTicket(EntityDto input)
         {
@@ -257,10 +338,31 @@ namespace PawnCloud.RepawnRecords
         }
         private async Task<ReturnStringAndIdDto> Create(CreateOrEditRepawnRecordDto input)
         {
+            var payments = input.payments ?? new List<RepawnRecordPaymentDto>();
+            if (payments.Any(payment => payment.amount <= 0))
+            {
+                throw new UserFriendlyException("Repawn payment amounts must be greater than zero.");
+            }
+
+            if (decimal.Round(payments.Sum(payment => payment.amount), 2) != decimal.Round(input.grandTotal, 2))
+            {
+                throw new UserFriendlyException("Repawn payment total must exactly match the grand total.");
+            }
+
             var listing = new RepawnRecord(input.repawnDate == default ? DateTime.Now : input.repawnDate, input.numberOfTickets,
                 input.totalAmount, input.totalCustody, input.totalServiceCharge, input.grandTotal);
             listing.TenantId = AbpSession.TenantId;
             var listingId = await _RepawnRecord.InsertAndGetIdAsync(listing);
+            foreach (var payment in payments)
+            {
+                await _RepawnRecordPayment.InsertAsync(new RepawnRecordPayment
+                {
+                    RepawnRecord = listingId,
+                    amount = payment.amount,
+                    PaymentMethod = payment.PaymentMethod,
+                    TenantId = AbpSession.TenantId,
+                });
+            }
             return new ReturnStringAndIdDto { Id = listingId, message = "Repawn Record Created" };
         }
         private async Task<ReturnStringAndIdDto> Edit(CreateOrEditRepawnRecordDto input)

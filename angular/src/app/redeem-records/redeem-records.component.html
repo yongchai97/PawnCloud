@@ -84,7 +84,8 @@
                 <div class="row g-3 align-items-end">
                     <div class="col-md-5 form-group">
                         <label for="ticketNumber">Pawn ticket number</label>
-                        <input pInputText class="w-100" id="ticketNumber" name="ticketNumber" [(ngModel)]="ticketNumber" />
+                        <select class="form-select w-100" id="ticketNumber" name="ticketNumber" [(ngModel)]="ticketNumber" [disabled]="ticketOptionsLoading || !selectableTickets.length"><option value="">{{ ticketOptionsLoading ? 'Loading available tickets...' : 'Select a pawn ticket' }}</option><option *ngFor="let ticket of selectableTickets" [value]="ticket.ticketNo">{{ ticket.ticketNo }} - Amount: {{ ticket.amount | number:'1.2-2' }}</option></select>
+                        <div *ngIf="!ticketOptionsLoading && !selectableTickets.length" class="small text-muted mt-1">No eligible pawn tickets found for this customer.</div>
                     </div>
                     <div class="col-md-5 form-group">
                         <label for="compareTicketNumber">Compare</label>
@@ -171,6 +172,8 @@
 
                 <div class="row g-3 mt-2">
                     <div class="col-md-3"><label>Number of tickets</label><input pInputText class="w-100" name="numberOfTickets" [ngModel]="redeemRecord.numberOfTickets" readonly /></div>
+                    <div class="col-md-3"><label>Total amount</label><input pInputText class="w-100" name="totalAmount" [ngModel]="redeemRecord.totalAmount" readonly /></div>
+                    <div class="col-md-3"><label>Total custody</label><input pInputText class="w-100" name="totalCustody" [ngModel]="redeemRecord.totalCustody" readonly /></div>
                     <div class="col-md-3"><label>Grand total</label><input pInputText class="w-100 fw-semibold" name="grandTotal" [ngModel]="redeemRecord.grandTotal" readonly /></div>
                 </div>
             </div>

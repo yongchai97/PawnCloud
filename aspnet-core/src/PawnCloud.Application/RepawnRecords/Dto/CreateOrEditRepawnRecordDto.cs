@@ -1,4 +1,5 @@
 ﻿using Abp.Application.Services.Dto;
+using PawnCloud.RepawnRecordPayments.Dto;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -16,6 +17,7 @@ namespace PawnCloud.RepawnRecords.Dto
         public decimal totalServiceCharge { get; set; }
         public decimal totalDiscount { get; set; }
         public decimal grandTotal { get; set; }
+        public List<RepawnRecordPaymentDto> payments { get; set; } = new List<RepawnRecordPaymentDto>();
 
         public CreateOrEditRepawnRecordDto() { }
         public CreateOrEditRepawnRecordDto(int? id, DateTime repawnDate, int numberOfTickets, decimal totalAmount, decimal totalCustody,

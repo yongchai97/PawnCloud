@@ -346,6 +346,25 @@ export class PawnTicketsComponent extends AppComponentBase {
         return customerId ? this.customerLookup.get(customerId)?.nric || '-' : '-';
     }
 
+    ticketStatusClass(status: string | undefined): string {
+        switch ((status || '').trim().toUpperCase()) {
+            case 'ACTIVE':
+            case 'AVAILABLE':
+            case 'PAWNED':
+                return 'bg-success';
+            case 'REDEEMED':
+                return 'bg-danger';
+            case 'REPAWNED':
+                return 'bg-warning text-dark';
+            case 'EXPIRED':
+                return 'bg-dark';
+            case 'PENDING':
+                return 'bg-info text-dark';
+            default:
+                return 'bg-secondary';
+        }
+    }
+
     selectCustomer(onAllowed?: () => void): void {
         const customerId = this.ticket.customer;
         this.selectedCustomer = undefined;

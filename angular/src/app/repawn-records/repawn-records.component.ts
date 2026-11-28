@@ -14,6 +14,7 @@ import {
     CustomerServiceProxy,
     PawnItem,
     PawnItemServiceProxy,
+    PawnTicketWithRedeemStatusDto,
     PawnTicketServiceProxy,
     RepawnRecord,
     RepawnRecordServiceProxy,
@@ -22,6 +23,8 @@ import { AbpModalFooterComponent } from '@shared/components/modal/abp-modal-foot
 import { AbpModalHeaderComponent } from '@shared/components/modal/abp-modal-header.component';
 import { AbpValidationSummaryComponent } from '@shared/components/validation/abp-validation.summary.component';
 import { InputTextModule } from 'primeng/inputtext';
+import { LookupServiceProxy } from '@shared/service-proxies/lookup-service-proxy';
+import { RepawnRecordPayment, RepawnRecordPaymentService } from '@shared/service-proxies/repawn-record-payment.service';
 
 interface RepawnTicketRow {
     ticket: CreateOrEditPawnTicketDto;
@@ -43,6 +46,7 @@ class RepawnRecordInput {
     totalDiscount = 0;
     grandTotal = 0;
     repawnedBy?: string;
+    payments: RepawnRecordPayment[] = [];
 }
 
 @Component({
@@ -62,9 +66,16 @@ export class RepawnRecordsComponent extends AppComponentBase {
     rows: RepawnTicketRow[] = [];
     repawnRecord = new RepawnRecordInput();
     authorizedName = '';
+    identifiedCustomerId?: number;
     nameLoading = false;
     ticketNumber = '';
     compareTicketNumber = '';
+    availableTickets: PawnTicketWithRedeemStatusDto[] = [];
+    get selectableTickets(): PawnTicketWithRedeemStatusDto[] {
+        const selectedTicketNumbers = new Set(this.rows.map((row) => row.ticket.ticketNo));
+        return this.availableTickets.filter((ticket) => !selectedTicketNumbers.has(ticket.ticketNo));
+    }
+    ticketOptionsLoading = false;
     ticketLoading = false;
     calculating = false;
     saving = false;
@@ -72,6 +83,11 @@ export class RepawnRecordsComponent extends AppComponentBase {
     viewRecord?: RepawnRecord;
     viewRows: RepawnTicketRow[] = [];
     viewLoading = false;
+    viewPayments: RepawnRecordPayment[] = [];
+    viewPaymentsLoading = false;
+    paymentMethods: { id: number; label: string }[] = [];
+    newPaymentAmount = 0;
+    newPaymentMethod?: number;
     private nameRequestId = 0;
     private calculationRequestId = 0;
     @ViewChild('editor') editor!: TemplateRef<any>;
@@ -81,6 +97,8 @@ export class RepawnRecordsComponent extends AppComponentBase {
         injector: Injector,
         private repawnRecordService: RepawnRecordServiceProxy,
         private customerService: CustomerServiceProxy,
+        private lookupService: LookupServiceProxy,
+        private repawnRecordPaymentService: RepawnRecordPaymentService,
         private authorizedPeopleService: AuthorizedPeopleServiceProxy,
         private pawnItemService: PawnItemServiceProxy,
         private pawnTicketService: PawnTicketServiceProxy,
@@ -92,7 +110,19 @@ export class RepawnRecordsComponent extends AppComponentBase {
     }
 
     ngOnInit(): void {
+        this.loadPaymentMethods();
         this.loadRepawnRecords();
+    }
+
+    private loadPaymentMethods(): void {
+        this.lookupService.getMiscMasterConfigs().subscribe((result) => {
+            const paymentCategory = (result.items || []).find((category) => category.displayName?.toUpperCase().includes('PAYMENT METHOD'));
+            if (!paymentCategory) return;
+            this.lookupService.getBasicCodesByCategory(paymentCategory.id).subscribe((codes) => {
+                this.paymentMethods = (codes.items || []).map((code) => ({ id: code.id, label: code.displayName || '' }));
+                this.cd.detectChanges();
+            });
+        });
     }
 
     loadRepawnRecords(): void {
@@ -121,11 +151,14 @@ export class RepawnRecordsComponent extends AppComponentBase {
         if (!record.id) return;
         this.viewRecord = record;
         this.viewRows = [];
+        this.viewPayments = [];
+        this.viewPaymentsLoading = true;
         this.viewLoading = true;
         this.modal.show(this.details, { class: 'modal-xl redeem-record-modal' });
         this.repawnRecordService.getById(record.id).subscribe(
             (storedRecord) => {
                 this.viewRecord = storedRecord || record;
+                this.loadViewPayments(this.viewRecord.id);
                 this.repawnRecordService.getAllRepawnRecordTicketWithId(record.id).subscribe(
                     (links) => this.loadViewTickets(links || [], 0),
                     (error) => this.finishViewError(error, 'Unable to load repawn record tickets.')
@@ -180,9 +213,12 @@ export class RepawnRecordsComponent extends AppComponentBase {
     private resetCreateForm(): void {
         this.rows = [];
         this.authorizedName = '';
+        this.identifiedCustomerId = undefined;
         this.nameLoading = false;
         this.ticketNumber = '';
         this.compareTicketNumber = '';
+        this.availableTickets = [];
+        this.ticketOptionsLoading = false;
         this.ticketLoading = false;
         this.calculating = false;
         this.repawnRecord = new RepawnRecordInput();
@@ -193,14 +229,91 @@ export class RepawnRecordsComponent extends AppComponentBase {
         this.repawnRecord.totalServiceCharge = 0;
         this.repawnRecord.totalDiscount = 0;
         this.repawnRecord.grandTotal = 0;
+        this.repawnRecord.payments = [];
+        this.newPaymentAmount = 0;
+        this.newPaymentMethod = undefined;
+    }
+
+    private loadViewPayments(repawnRecordId?: number): void {
+        if (!repawnRecordId) {
+            this.viewPayments = [];
+            this.viewPaymentsLoading = false;
+            return;
+        }
+        this.repawnRecordPaymentService.getByRepawnRecordId(repawnRecordId).subscribe(
+            (payments) => {
+                this.viewPayments = payments || [];
+                this.viewPaymentsLoading = false;
+                this.cd.detectChanges();
+            },
+            (error) => {
+                this.viewPaymentsLoading = false;
+                this.notify.error(this.errorMessage(error, 'Unable to load Repawn payments.'));
+                this.cd.detectChanges();
+            }
+        );
+    }
+
+    private currencyCents(value: number | undefined): number {
+        return Math.round((Number(value) || 0) * 100);
+    }
+
+    private paymentTotalCents(): number {
+        return this.repawnRecord.payments.reduce((total, payment) => total + this.currencyCents(payment.amount), 0);
+    }
+
+    paymentTotal(): number {
+        return this.paymentTotalCents() / 100;
+    }
+
+    paymentRemaining(): number {
+        return Math.max(0, (this.currencyCents(this.repawnRecord.grandTotal) - this.paymentTotalCents()) / 100);
+    }
+
+    viewPaymentTotal(): number {
+        return this.viewPayments.reduce((total, payment) => total + (Number(payment.amount) || 0), 0);
+    }
+
+    paymentMethodName(id: number | undefined): string {
+        return this.paymentMethods.find((method) => method.id === id)?.label || '';
+    }
+
+    addRepawnPayment(): void {
+        const amountCents = this.currencyCents(this.newPaymentAmount);
+        if (amountCents <= 0) {
+            this.notify.warn('Enter a payment amount greater than zero.');
+            return;
+        }
+        const remainingCents = this.currencyCents(this.repawnRecord.grandTotal) - this.paymentTotalCents();
+        if (amountCents > remainingCents) {
+            this.notify.error('Payment total cannot exceed the Repawn grand total.');
+            return;
+        }
+        this.repawnRecord.payments.push({ amount: amountCents / 100, paymentMethod: this.newPaymentMethod });
+        this.newPaymentAmount = 0;
+        this.newPaymentMethod = undefined;
+        this.cd.detectChanges();
+    }
+
+    removeRepawnPayment(payment: RepawnRecordPayment): void {
+        this.repawnRecord.payments = this.repawnRecord.payments.filter((candidate) => candidate !== payment);
+        this.cd.detectChanges();
+    }
+
+    paymentsMatchGrandTotal(): boolean {
+        return this.paymentTotalCents() === this.currencyCents(this.repawnRecord.grandTotal);
     }
 
     onRepawnedByChange(value: string): void {
         const nric = (value || '').trim();
+        this.repawnRecord.repawnedBy = value;
         this.authorizedName = '';
+        this.identifiedCustomerId = undefined;
         this.rows = [];
         this.ticketNumber = '';
         this.compareTicketNumber = '';
+        this.availableTickets = [];
+        this.ticketOptionsLoading = false;
         const requestId = ++this.nameRequestId;
         this.calculationRequestId += 1;
         this.calculating = false;
@@ -217,12 +330,60 @@ export class RepawnRecordsComponent extends AppComponentBase {
                 this.authorizedName = (name || '').trim();
                 this.nameLoading = false;
                 this.resetTotals();
+                this.resolveIdentifiedCustomer(nric, requestId);
                 this.cd.detectChanges();
             },
             (error) => {
                 if (requestId !== this.nameRequestId) return;
                 this.nameLoading = false;
                 this.notify.error(this.errorMessage(error, 'Unable to verify the authorized person.'));
+                this.cd.detectChanges();
+            }
+        );
+    }
+
+    private resolveIdentifiedCustomer(nric: string, requestId: number): void {
+        this.lookupService.getCustomersForLookup(nric).subscribe(
+            (result) => {
+                if (requestId !== this.nameRequestId || this.repawnRecord.repawnedBy?.trim() !== nric) return;
+                const directCustomer = (result.items || []).find((customer) => customer.nric?.trim().toLowerCase() === nric.toLowerCase());
+                if (directCustomer?.id) {
+                    this.identifiedCustomerId = directCustomer.id;
+                    this.loadAvailableTickets(directCustomer.id, requestId);
+                    this.cd.detectChanges();
+                    return;
+                }
+
+                this.authorizedPeopleService.getAll().subscribe((people) => {
+                    if (requestId !== this.nameRequestId || this.repawnRecord.repawnedBy?.trim() !== nric) return;
+                    const authorizedPerson = (people || []).find((person) => person.nric?.trim().toLowerCase() === nric.toLowerCase());
+                    this.identifiedCustomerId = authorizedPerson?.customer;
+                    if (this.identifiedCustomerId) this.loadAvailableTickets(this.identifiedCustomerId, requestId);
+                    this.cd.detectChanges();
+                });
+            },
+            () => undefined
+        );
+    }
+
+    private loadAvailableTickets(customerId: number, requestId: number): void {
+        this.ticketOptionsLoading = true;
+        this.pawnTicketService.getAllTicketsForCustomer(customerId).subscribe(
+            (tickets) => {
+                if (requestId !== this.nameRequestId) return;
+                this.availableTickets = (tickets || [])
+                    .filter((ticket) => {
+                        const status = (ticket.status || '').trim().toUpperCase();
+                        return !!ticket.ticketNo && status !== 'REDEEMED' && status !== 'REPAWNED' && !ticket.redeemRecordTicketDto;
+                    })
+                    .sort((left, right) => (left.ticketNo || '').localeCompare(right.ticketNo || '', undefined, { numeric: true }));
+                this.ticketOptionsLoading = false;
+                this.cd.detectChanges();
+            },
+            (error) => {
+                if (requestId !== this.nameRequestId) return;
+                this.ticketOptionsLoading = false;
+                this.notify.error(this.errorMessage(error, 'Unable to load available pawn tickets.'));
                 this.cd.detectChanges();
             }
         );
@@ -351,7 +512,11 @@ export class RepawnRecordsComponent extends AppComponentBase {
         this.repawnRecordService.dynamicCalculateGrandTotal(consolidated as any).subscribe(
             (result: any) => {
                 if (requestId !== this.calculationRequestId) return;
+                const repawnedBy = this.repawnRecord.repawnedBy;
+                const payments = this.repawnRecord.payments;
                 this.repawnRecord = result?.createOrEditRepawnRecordDto || this.repawnRecord;
+                this.repawnRecord.repawnedBy = repawnedBy;
+                this.repawnRecord.payments = payments;
                 (result?.createOrEditPawnTicketDtos || []).forEach((ticket) => {
                     const row = this.rows.find((candidate) => candidate.ticket.id === ticket.id);
                     if (row) row.ticket = ticket;
@@ -372,6 +537,10 @@ export class RepawnRecordsComponent extends AppComponentBase {
         const activeRows = this.rows.filter((row) => !row.repawned && !!row.ticket.id);
         if (!this.authorizedName || !activeRows.length || this.calculating || this.ticketLoading) {
             this.notify.warn('Verify at least one eligible pawn ticket before saving.');
+            return;
+        }
+        if (!this.paymentsMatchGrandTotal()) {
+            this.notify.warn('Repawn payment total must exactly match the grand total before saving.');
             return;
         }
 

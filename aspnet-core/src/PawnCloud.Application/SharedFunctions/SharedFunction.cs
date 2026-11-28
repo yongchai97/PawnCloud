@@ -10,8 +10,8 @@ namespace PawnCloud.SharedFunctions
 {
     public class SharedFunction
     {
-        public string GenerateTicketNumber(int currentTicketCount, GeneralSetup generalSetup, DateTime pledgedDate, 
-            string ticketNumberFromUserInput, int currentTicketCountThisMonth)
+        public string GenerateTicketNumber(int currentTicketCount, GeneralSetup generalSetup, DateTime pledgedDate,
+            string ticketNumberFromUserInput, int currentTicketCountThisMonth, int sequenceOffset = 0)
         {
             try
             {
@@ -27,14 +27,16 @@ namespace PawnCloud.SharedFunctions
                 {
                     ticketNumber += pledgedDate.ToString("yyyyMM");
                 }
+                var sequenceValue = (generalSetup.AppendYearMonth ? currentTicketCountThisMonth : currentTicketCount) + sequenceOffset;
+
                 // Append the current ticket count
                 switch(generalSetup.ticketIdMethod)
                 {
                     case 1:
-                        ticketNumber += ((generalSetup.AppendYearMonth ? currentTicketCountThisMonth : currentTicketCount) + 1).ToString("D4"); // D4 formats the number to 4 digits with leading zeros
+                        ticketNumber += (sequenceValue + 1).ToString("D4"); // D4 formats the number to 4 digits with leading zeros
                         break;
                     case 2:
-                        for(int i = 0; i<=(generalSetup.AppendYearMonth ? currentTicketCountThisMonth : currentTicketCount); i++)
+                        for(int i = 0; i<=sequenceValue; i++)
                         {
                             startingAlphabets = IncrementCode(startingAlphabets);
                         }
@@ -53,7 +55,7 @@ namespace PawnCloud.SharedFunctions
                         ticketNumber = ticketNumberFromUserInput;
                         break;
                     case 5:
-                        ticketNumber = GenerateCode((generalSetup.AppendYearMonth ? currentTicketCountThisMonth : currentTicketCount), 10);
+                        ticketNumber = GenerateCode(sequenceValue, 10);
                         break;
                     default:
                         ticketNumber = ticketNumberFromUserInput;
@@ -66,6 +68,38 @@ namespace PawnCloud.SharedFunctions
                 // Log the exception (you can use your preferred logging framework)
                 Console.WriteLine($"Error generating ticket number: {ex.Message}");
             }
+            return "";
+        }
+
+        public string GenerateAvailableTicketNumber(int currentTicketCount, GeneralSetup generalSetup, DateTime pledgedDate,
+            string ticketNumberFromUserInput, int currentTicketCountThisMonth, IEnumerable<string> existingTicketNumbers)
+        {
+            if (generalSetup == null)
+            {
+                return "";
+            }
+
+            var existingNumbers = new HashSet<string>(existingTicketNumbers ?? Enumerable.Empty<string>(), StringComparer.Ordinal);
+            var generatedNumbers = new HashSet<string>(StringComparer.Ordinal);
+            var maximumAttempts = generalSetup.ticketIdMethod == 2 ? 26 * 26 * 26 * 26 : 100000;
+
+            for (var sequenceOffset = 0; sequenceOffset < maximumAttempts; sequenceOffset++)
+            {
+                var ticketNumber = GenerateTicketNumber(currentTicketCount, generalSetup, pledgedDate,
+                    ticketNumberFromUserInput, currentTicketCountThisMonth, sequenceOffset);
+
+                if (!string.IsNullOrWhiteSpace(ticketNumber) && generatedNumbers.Add(ticketNumber)
+                    && !existingNumbers.Contains(ticketNumber))
+                {
+                    return ticketNumber;
+                }
+
+                if (generalSetup.ticketIdMethod == 4)
+                {
+                    return "";
+                }
+            }
+
             return "";
         }
         private string IncrementCode(string code)
