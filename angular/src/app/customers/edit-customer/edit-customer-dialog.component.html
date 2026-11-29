@@ -569,7 +569,7 @@
                                 <tbody>
                                     <tr *ngFor="let ticket of pawnTickets" (click)="selectPawnTicket(ticket)" [class.table-primary]="ticket === selectedPawnTicket" style="cursor: pointer;">
                                         <ng-container *ngFor="let column of pawnTicketColumns">
-                                            <td *ngIf="column.visible" [class.text-right]="column.key === 'weight' || column.key === 'value' || column.key === 'amount'" [class.text-success]="column.key === 'status' && isTicketRedeemed(ticket)">{{ pawnTicketCell(ticket, column.key) }}</td>
+                                            <td *ngIf="column.visible" [class.text-right]="column.key === 'weight' || column.key === 'value' || column.key === 'amount'"><span [class]="column.key === 'status' ? pawnTicketStatusClass(ticket) : ''">{{ pawnTicketCell(ticket, column.key) }}</span></td>
                                         </ng-container>
                                     </tr>
                                 </tbody>
@@ -632,7 +632,7 @@
                         </div>
                     </tab>
 
-                    <tab heading="Redeem">
+                    <tab heading="Redeem" (selectTab)="loadPawnTickets()">
                         <div *ngIf="loadingRedeemRecords" class="text-center text-muted py-5">
                             <i class="fas fa-spinner fa-spin fa-lg mb-2"></i>
                             <div>Loading redeem records...</div>
@@ -647,29 +647,28 @@
                                         <th>Ticket(s)</th>
                                         <th class="text-right">Amount</th>
                                         <th class="text-right">Custody</th>
-                                        <th class="text-right">Service</th>
                                         <th class="text-right">Discount</th>
                                         <th class="text-right">Grand total</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <tr *ngFor="let row of redeemRecordRows">
-                                        <td>{{ row.record.redeemedDate | date:'yyyy-MM-dd' }}</td>
-                                        <td>{{ row.record.redeemedBy || '-' }}</td>
-                                        <td>{{ row.ticketNumbers.join(', ') || '-' }}</td>
-                                        <td class="text-right">{{ row.record.totalAmount | number:'1.2-2' }}</td>
-                                        <td class="text-right">{{ row.record.totalCustody | number:'1.2-2' }}</td>
-                                        <td class="text-right">{{ row.record.totalService | number:'1.2-2' }}</td>
-                                        <td class="text-right">{{ row.record.totalDiscount | number:'1.2-2' }}</td>
-                                        <td class="text-right font-weight-bold">{{ row.record.grandTotal | number:'1.2-2' }}</td>
-                                    </tr>
+                                    @for (row of redeemRecordRows; track row.recordId) {
+                                        <tr>
+                                            <td>{{ row.record.redeemedDate | date:'yyyy-MM-dd' }}</td>
+                                            <td>{{ row.record.redeemedBy || '-' }}</td>
+                                            <td>{{ row.ticketNumbers.join(', ') || '-' }}</td>
+                                            <td class="text-right">{{ row.record.totalAmount | number:'1.2-2' }}</td>
+                                            <td class="text-right">{{ row.record.totalCustody | number:'1.2-2' }}</td>
+                                            <td class="text-right">{{ row.record.totalDiscount | number:'1.2-2' }}</td>
+                                            <td class="text-right font-weight-bold">{{ row.record.grandTotal | number:'1.2-2' }}</td>
+                                        </tr>
+                                    }
                                 </tbody>
                                 <tfoot>
                                     <tr class="font-weight-bold">
                                         <td colspan="3">Total</td>
                                         <td class="text-right">{{ redeemRecordTotal('totalAmount') | number:'1.2-2' }}</td>
                                         <td class="text-right">{{ redeemRecordTotal('totalCustody') | number:'1.2-2' }}</td>
-                                        <td class="text-right">{{ redeemRecordTotal('totalService') | number:'1.2-2' }}</td>
                                         <td class="text-right">{{ redeemRecordTotal('totalDiscount') | number:'1.2-2' }}</td>
                                         <td class="text-right">{{ redeemRecordTotal('grandTotal') | number:'1.2-2' }}</td>
                                     </tr>

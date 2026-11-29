@@ -8,7 +8,7 @@ import { AbpModalHeaderComponent } from '../../../shared/components/modal/abp-mo
 import { AbpValidationSummaryComponent } from '../../../shared/components/validation/abp-validation.summary.component';
 import { AbpModalFooterComponent } from '../../../shared/components/modal/abp-modal-footer.component';
 import { LocalizePipe } from '@shared/pipes/localize.pipe';
-import { CustomerServiceProxy, CustomerCDDServiceProxy, AuthorizedPeopleServiceProxy, CreateOrEditCustomerDto, CreateOrEditCustomerCDDDto, SearchCDDDto, CustomerCDD, GetCustomerForEditOutput, BasicCodeServiceProxy, BasicCodeLookupDto, Country, CountryServiceProxy, MiscMasterConfigServiceProxy, MiscMasterConfigLookupDto, CustomerPicture, CustomerOutletDto, CreateOrEditCustomerOutletDto, GeneralSetup, PawnTicketServiceProxy, PawnTicketWithRedeemStatusDto, AuthorizedPeople, RedeemRecord, RedeemRecordServiceProxy } from '@shared/service-proxies/service-proxies';
+import { CustomerServiceProxy, CustomerCDDServiceProxy, AuthorizedPeopleServiceProxy, CreateOrEditCustomerDto, CreateOrEditCustomerCDDDto, SearchCDDDto, CustomerCDD, GetCustomerForEditOutput, BasicCodeServiceProxy, BasicCodeLookupDto, Country, CountryServiceProxy, MiscMasterConfigServiceProxy, MiscMasterConfigLookupDto, CustomerPicture, CustomerOutletDto, CreateOrEditCustomerOutletDto, GeneralSetup, PawnTicketServiceProxy, PawnTicketWithRedeemStatusDto, AuthorizedPeople, CreateOrEditRedeemRecordDto, RedeemRecordServiceProxy } from '@shared/service-proxies/service-proxies';
 import { LookupServiceProxy } from '@shared/service-proxies/lookup-service-proxy';
 import { CustomerPictureServiceProxy } from '@shared/service-proxies/customer-picture-service-proxy';
 import { OutletServiceProxy } from '@shared/service-proxies/outlet-service-proxy';
@@ -16,15 +16,16 @@ import { InputTextModule } from 'primeng/inputtext';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { ButtonModule } from 'primeng/button';
 import { TableModule } from 'primeng/table';
-import { DecimalPipe, NgIf, NgFor } from '@angular/common';
+import { DatePipe, DecimalPipe, NgIf, NgFor } from '@angular/common';
 import { DropdownModule } from 'primeng/dropdown';
 import moment from 'moment';
-import { forkJoin } from 'rxjs';
 import { HighRiskCustomerWarningDialogComponent } from '../high-risk-customer-warning-dialog.component';
 import { AuthorizedPersonDialogComponent } from '../authorized-person/authorized-person-dialog.component';
+import { forkJoin } from 'rxjs';
 
 interface CustomerRedeemRecordRow {
-    record: RedeemRecord;
+    recordId: number;
+    record: CreateOrEditRedeemRecordDto;
     ticketNumbers: string[];
 }
 
@@ -72,7 +73,7 @@ interface CustomerRedeemRecordRow {
             gap: 0.4rem;
         }
     `],
-    imports: [FormsModule, AbpModalHeaderComponent, AbpValidationSummaryComponent, AbpModalFooterComponent, LocalizePipe, InputTextModule, InputNumberModule, ButtonModule, TableModule, DecimalPipe, NgIf, NgFor, DropdownModule, TabsModule],
+    imports: [FormsModule, AbpModalHeaderComponent, AbpValidationSummaryComponent, AbpModalFooterComponent, LocalizePipe, InputTextModule, InputNumberModule, ButtonModule, TableModule, DatePipe, DecimalPipe, NgIf, NgFor, DropdownModule, TabsModule],
 })
 export class EditCustomerDialogComponent extends AppComponentBase implements OnInit {
     saving = false;
@@ -103,6 +104,7 @@ export class EditCustomerDialogComponent extends AppComponentBase implements OnI
     loadingPawnTickets = false;
     redeemRecordRows: CustomerRedeemRecordRow[] = [];
     loadingRedeemRecords = false;
+    private customerRecordsLoaded = false;
     pawnColumnChooserOpen = false;
     pawnTicketColumns = [
         { key: 'ticketNo', label: 'Ticket No', visible: true },
@@ -200,7 +202,7 @@ export class EditCustomerDialogComponent extends AppComponentBase implements OnI
     }
 
     loadPawnTickets(): void {
-        if (!this.id) return;
+        if (!this.id || this.loadingPawnTickets || this.customerRecordsLoaded) return;
 
         this.loadingPawnTickets = true;
         this.loadingRedeemRecords = true;
@@ -209,6 +211,7 @@ export class EditCustomerDialogComponent extends AppComponentBase implements OnI
                 this.pawnTickets = result || [];
                 this.selectedPawnTicket = this.pawnTickets[0];
                 this.loadingPawnTickets = false;
+                this.customerRecordsLoaded = true;
                 this.loadCustomerRedeemRecords();
                 this.cd.detectChanges();
             },
@@ -225,27 +228,45 @@ export class EditCustomerDialogComponent extends AppComponentBase implements OnI
         if (!this.id) return;
 
         this.loadingRedeemRecords = true;
+        const recordRows = new Map<number, CustomerRedeemRecordRow>();
+        this.pawnTickets.forEach((ticket) => {
+            const record = ticket.createOrEditRedeemRecordDto;
+            const recordId = ticket.redeemRecordTicketDto?.redeemRecord || record?.id;
+            if (!recordId || !record) return;
+            const row = recordRows.get(recordId) || { recordId, record, ticketNumbers: [] };
+            row.ticketNumbers.push(ticket.ticketNo || '-');
+            recordRows.set(recordId, row);
+        });
+        if (recordRows.size) {
+            this.setCustomerRedeemRecordRows(recordRows);
+            return;
+        }
+
+        const customerTicketIds = new Set(this.pawnTickets.map((ticket) => ticket.id).filter((id): id is number => id != null));
         forkJoin({
             records: this._redeemRecordService.getAll(),
             links: this._redeemRecordService.getAllRedeemRecordTicket(),
         }).subscribe(
             ({ records, links }) => {
-                const customerTicketIds = new Set(this.pawnTickets.map((ticket) => ticket.id).filter((ticketId): ticketId is number => !!ticketId));
-                const ticketNumbers = new Map(this.pawnTickets.filter((ticket) => !!ticket.id).map((ticket) => [ticket.id as number, ticket.ticketNo || '-']));
-                const customerLinks = (links || []).filter((link) => !!link.pawnTicket && customerTicketIds.has(link.pawnTicket));
-                const recordIds = new Set(customerLinks.map((link) => link.redeemRecord).filter((recordId): recordId is number => !!recordId));
-
-                this.redeemRecordRows = (records || [])
-                    .filter((record) => !!record.id && recordIds.has(record.id))
-                    .sort((left, right) => (right.redeemedDate?.valueOf() || 0) - (left.redeemedDate?.valueOf() || 0))
-                    .map((record) => ({
-                        record,
-                        ticketNumbers: customerLinks
-                            .filter((link) => link.redeemRecord === record.id)
-                            .map((link) => link.pawnTicket ? ticketNumbers.get(link.pawnTicket) || '-' : '-')
-                    }));
-                this.loadingRedeemRecords = false;
-                this.cd.detectChanges();
+                const recordsById = new Map<number, CreateOrEditRedeemRecordDto>();
+                (records || []).forEach((record) => {
+                    if (record.id != null) {
+                        recordsById.set(record.id, CreateOrEditRedeemRecordDto.fromJS(record));
+                    }
+                });
+                const ticketNumbersById = new Map<number, string[]>();
+                (links || []).forEach((link) => {
+                    if (link.pawnTicket == null || link.redeemRecord == null || !customerTicketIds.has(link.pawnTicket)) return;
+                    const ticket = this.pawnTickets.find((pawnTicket) => pawnTicket.id === link.pawnTicket);
+                    const ticketNumbers = ticketNumbersById.get(link.redeemRecord) || [];
+                    ticketNumbers.push(ticket?.ticketNo || '-');
+                    ticketNumbersById.set(link.redeemRecord, ticketNumbers);
+                });
+                ticketNumbersById.forEach((ticketNumbers, recordId) => {
+                    const record = recordsById.get(recordId);
+                    if (record) recordRows.set(recordId, { recordId, record, ticketNumbers });
+                });
+                this.setCustomerRedeemRecordRows(recordRows);
             },
             (error) => {
                 this.loadingRedeemRecords = false;
@@ -255,12 +276,47 @@ export class EditCustomerDialogComponent extends AppComponentBase implements OnI
         );
     }
 
-    redeemRecordTotal(field: 'totalAmount' | 'totalCustody' | 'totalService' | 'totalDiscount' | 'grandTotal'): number {
+    private setCustomerRedeemRecordRows(recordRows: Map<number, CustomerRedeemRecordRow>): void {
+        const rows = Array.from(recordRows.values())
+            .sort((left, right) => (right.record.redeemedDate?.valueOf() || 0) - (left.record.redeemedDate?.valueOf() || 0));
+        this.redeemRecordRows = [];
+        this.loadingRedeemRecords = true;
+        this.cd.detectChanges();
+        this.redeemRecordRows = rows;
+        this.loadingRedeemRecords = false;
+        this.cd.detectChanges();
+    }
+
+    redeemRecordTotal(field: 'totalAmount' | 'totalCustody' | 'totalDiscount' | 'grandTotal'): number {
         return this.redeemRecordRows.reduce((total, row) => total + (Number(row.record[field]) || 0), 0);
     }
 
     isTicketRedeemed(ticket: PawnTicketWithRedeemStatusDto): boolean {
         return !!ticket.createOrEditRedeemRecordDto?.redeemedDate;
+    }
+
+    pawnTicketStatus(ticket: PawnTicketWithRedeemStatusDto): string {
+        return this.isTicketRedeemed(ticket) ? 'REDEEMED' : (ticket.status || 'NORMAL');
+    }
+
+    pawnTicketStatusClass(ticket: PawnTicketWithRedeemStatusDto): string {
+        switch (this.pawnTicketStatus(ticket).trim().toUpperCase()) {
+            case 'ACTIVE':
+            case 'AVAILABLE':
+            case 'NORMAL':
+            case 'PAWNED':
+                return 'badge bg-success';
+            case 'REDEEMED':
+                return 'badge bg-danger';
+            case 'REPAWNED':
+                return 'badge bg-warning text-dark';
+            case 'EXPIRED':
+                return 'badge bg-dark';
+            case 'PENDING':
+                return 'badge bg-info text-dark';
+            default:
+                return 'badge bg-secondary';
+        }
     }
 
     selectPawnTicket(ticket: PawnTicketWithRedeemStatusDto): void {
@@ -288,7 +344,7 @@ export class EditCustomerDialogComponent extends AppComponentBase implements OnI
             case 'itemCount':
                 return `${ticket.pawnItems?.length || 0}`;
             case 'status':
-                return this.isTicketRedeemed(ticket) ? 'REDEEMED' : 'NORMAL';
+                return this.pawnTicketStatus(ticket);
             default:
                 return ticket.ticketNo || '-';
         }
